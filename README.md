@@ -7,7 +7,7 @@ A public bulletin board for teams and communities. Readers can open the page and
 ## Features
 
 **For readers**
-- Browse each deck without an account and share links to individual notices.
+- Browse each deck without an account, follow it with its RSS icon, or share an individual notice.
 - See pinned notices, relative timestamps, and a divider for new notices since your last visit.
 - Switch between dark and light themes.
 
@@ -98,4 +98,4 @@ In another terminal, run `python -m pytest` and `ruff check .`. Local data is wr
 
 ## Temporary design preview
 
-The Pages site is a read-only preview rendered from the app templates with fictional notices. It does not publish notices, ask for notification permission, or subscribe visitors. Run `python scripts/build_pages_preview.py` to generate the preview in `dist/pages-preview`. With GitHub Actions selected as the Pages source, merges to `main` rebuild and deploy it automatically.
+The Pages site is a read-only preview rendered from the app templates with fictional notices. It does not publish notices, ask for notification permission, or subscribe visitors. Run `python -m scripts.build_pages_preview` to generate the preview in `dist/pages-preview`. With GitHub Actions selected as the Pages source, merges to `main` rebuild and deploy it automatically.

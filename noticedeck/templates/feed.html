@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% from "_post.html" import notice %}
+{% set rss_url = '/decks/' ~ deck.slug ~ '/rss.xml' if deck and not deck.is_default else '/rss.xml' %}
+{% set rss_label = 'RSS feed for ' ~ deck.name if deck else 'RSS feed' %}
 {% block head_assets %}
+  <link rel="alternate" type="application/rss+xml" title="{{ rss_label }}" href="{{ rss_url }}">
   <link rel="stylesheet" href="/static/visit-marker.css">
   <script src="/static/visit-marker.js" defer></script>
 {% endblock %}
@@ -8,7 +11,15 @@
 {% block content %}
   <div class="section-heading">
     <h1>Latest updates</h1>
-    <span class="feed-label"><span class="feed-dot" aria-hidden="true"></span>Public feed</span>
+    <div class="feed-actions">
+      <span class="feed-label"><span class="feed-dot" aria-hidden="true"></span>Public feed</span>
+      <a class="feed-rss" href="{{ rss_url }}" aria-label="{{ rss_label }}" title="{{ rss_label }}">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+          <circle cx="5.5" cy="18.5" r="1.5" fill="currentColor"/>
+          <path d="M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+        </svg>
+      </a>
+    </div>
   </div>
   {% if decks|default([])|length > 1 %}
   <nav class="deck-nav" aria-label="Decks">

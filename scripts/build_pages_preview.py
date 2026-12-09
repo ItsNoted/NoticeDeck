@@ -9,10 +9,13 @@ from urllib.parse import urlsplit
 
 from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader, select_autoescape
 
+from noticedeck.rss import render_rss
+
 PROJECT = Path(__file__).resolve().parents[1]
 SOURCE = PROJECT / "noticedeck"
 OUTPUT = PROJECT / "dist/pages-preview"
 REPO = "https://github.com/ItsNoted/NoticeDeck"
+PAGES = "https://itsnoted.github.io/NoticeDeck/"
 
 SAMPLES = (
     (
@@ -165,7 +168,7 @@ def relative_links(html, prefix, ages):
             return f'href="{prefix}"'
         if path == "admin" or path.startswith("admin/decks/"):
             path = "demo/" + path
-        if not path.startswith("static/"):
+        if not path.startswith("static/") and not path.endswith(".xml"):
             path = path.rstrip("/") + "/"
         return f'href="{prefix}{path}"'
 
@@ -282,6 +285,24 @@ def main():
     for post in posts:
         deck = decks[post["deck_id"] - 1]
         pages.append(render("post", f"posts/{post['id']}", post=post, deck=deck, active_deck=deck))
+
+    for deck in decks:
+        slug = deck["slug"]
+        relative = "" if deck["is_default"] else f"decks/{slug}/"
+        dest = OUTPUT / relative / "rss.xml"
+        fake_deck = {
+            **deck,
+            "description": "Fictional NoticeDeck demo notices. " + deck["description"],
+        }
+        dest.write_bytes(
+            render_rss(
+                fake_deck,
+                [p for p in posts if p["deck_id"] == deck["id"]],
+                feed_url=f"{PAGES}{relative}rss.xml",
+                deck_url=f"{PAGES}{relative}",
+                item_url=lambda pid: f"{PAGES}posts/{pid}/",
+            )
+        )
 
     copy_assets()
     (OUTPUT / ".nojekyll").write_text("\n")

@@ -177,11 +177,17 @@ def delete_deck(path: Path, deck_slug: str) -> None:
         db.execute("UPDATE decks SET archived = 1 WHERE id = ?", (deck["id"],))
 
 
-def list_posts(path: Path, deck_id: int = DEFAULT_DECK_ID) -> list[dict]:
+def list_posts(
+    path: Path, deck_id: int = DEFAULT_DECK_ID, *, newest_first: bool = False
+) -> list[dict]:
+    order = (
+        "p.created_at DESC, p.id DESC"
+        if newest_first
+        else "p.pinned DESC, p.created_at DESC, p.id DESC"
+    )
     with connection(path) as db:
         rows = db.execute(
-            POST_SELECT + "WHERE d.id = ? AND d.archived = 0 "
-            "ORDER BY p.pinned DESC, p.created_at DESC, p.id DESC LIMIT 50",
+            POST_SELECT + f"WHERE d.id = ? AND d.archived = 0 ORDER BY {order} LIMIT 50",
             (deck_id,),
         ).fetchall()
     now = int(time.time())
