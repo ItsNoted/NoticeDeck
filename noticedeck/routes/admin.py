@@ -152,23 +152,170 @@ def first_password_submit(
     return set_cookie(request, _redirect("/admin"), new, token)
 
 
-@router.get("/admin")
-def admin(request: Request):
+def _admin_access(request: Request):
     session = active_session(request)
     if session is None or session.stage == "anonymous":
-        return _redirect("/login")
+        return session, _redirect("/login")
     if session.stage == "setup":
         if not _setup_required(request):
             destroy_session(request.app.state.db_path, session)
-            return _redirect("/login")
-        return _redirect("/admin/password")
+            return None, _redirect("/login")
+        return session, _redirect("/admin/password")
+    return session, None
+
+
+def _admin_grid(request: Request, csrf: str, *, status: int = 200, **context):
+    decks = notices.list_decks(request.app.state.db_path, include_latest=True)
+    default_deck = next(deck for deck in decks if deck["is_default"])
+    fields = {
+        "error": None,
+        "draft_name": "",
+        "draft_description": "",
+        "renaming_deck": None,
+        "draft_rename": "",
+        "deleting_deck": None,
+    }
     return render(
         request,
         "admin.html",
-        csrf=session.csrf,
-        posts=notices.list_posts(request.app.state.db_path),
-        error=None,
+        status=status,
+        decks=decks,
+        default_deck=default_deck,
+        csrf=csrf,
+        **(fields | context),
     )
+
+
+def _get_deck(request: Request, slug: str) -> dict:
+    deck = notices.get_deck(request.app.state.db_path, slug)
+    if deck is None:
+        raise HTTPException(status_code=404, detail="Deck not found")
+    return deck
+
+
+def _composer(request: Request, csrf: str, deck: dict, *, status: int = 200, **context):
+    path = request.app.state.db_path
+    fields = {"error": None, "draft_title": "", "draft_body": "", "draft_pinned": False}
+    return render(
+        request,
+        "composer.html",
+        status=status,
+        deck=deck,
+        decks=notices.list_decks(path),
+        csrf=csrf,
+        posts=notices.list_posts(path, deck["id"]),
+        **(fields | context),
+    )
+
+
+@router.get("/admin")
+def admin(request: Request):
+    session, redirect = _admin_access(request)
+    if redirect is not None:
+        return redirect
+    assert session is not None
+    return _admin_grid(request, session.csrf)
+
+
+@router.post("/admin/decks")
+def create_deck(
+    request: Request,
+    name: Annotated[str, Form()] = "",
+    description: Annotated[str, Form()] = "",
+    csrf: Annotated[str, Form()] = "",
+):
+    session, redirect = _admin_access(request)
+    if redirect is not None:
+        return redirect
+    _require_csrf(session, csrf)
+    assert session is not None
+    try:
+        notices.create_deck(request.app.state.db_path, name, description)
+    except ValueError as error:
+        return _admin_grid(
+            request,
+            session.csrf,
+            status=409 if isinstance(error, notices.DeckConflict) else 400,
+            error=str(error),
+            draft_name=name[: notices.MAX_DECK_NAME],
+            draft_description=description[: notices.MAX_DECK_DESCRIPTION],
+        )
+    return _redirect("/admin")
+
+
+@router.get("/admin/decks/{deck_slug}")
+def compose(request: Request, deck_slug: str):
+    session, redirect = _admin_access(request)
+    if redirect is not None:
+        return redirect
+    assert session is not None
+    deck = _get_deck(request, deck_slug)
+    if deck["slug"] != deck_slug:
+        return _redirect(f"/admin/decks/{deck['slug']}")
+    return _composer(request, session.csrf, deck)
+
+
+@router.post("/admin/decks/{deck_slug}/rename")
+def rename_deck(
+    request: Request,
+    deck_slug: str,
+    name: Annotated[str, Form()] = "",
+    csrf: Annotated[str, Form()] = "",
+):
+    session, redirect = _admin_access(request)
+    if redirect is not None:
+        return redirect
+    _require_csrf(session, csrf)
+    assert session is not None
+    deck = _get_deck(request, deck_slug)
+    try:
+        notices.rename_deck(request.app.state.db_path, deck_slug, name)
+    except notices.DeckNotFound as error:
+        raise HTTPException(status_code=404, detail="Deck not found") from error
+    except ValueError as error:
+        return _admin_grid(
+            request,
+            session.csrf,
+            status=409 if isinstance(error, notices.DeckConflict) else 400,
+            error=str(error),
+            renaming_deck=deck["slug"],
+            draft_rename=name[: notices.MAX_DECK_NAME],
+        )
+    return _redirect("/admin")
+
+
+@router.post("/admin/decks/{deck_slug}/delete")
+def delete_deck(
+    request: Request,
+    deck_slug: str,
+    confirm_delete: Annotated[str, Form()] = "",
+    csrf: Annotated[str, Form()] = "",
+):
+    session, redirect = _admin_access(request)
+    if redirect is not None:
+        return redirect
+    _require_csrf(session, csrf)
+    assert session is not None
+    deck = _get_deck(request, deck_slug)
+    if deck["is_default"]:
+        return _admin_grid(
+            request, session.csrf, status=400, error="The default deck can’t be deleted."
+        )
+    if confirm_delete != "yes":
+        return _admin_grid(
+            request,
+            session.csrf,
+            status=400,
+            error="Confirm that this deck’s notices should move to the default deck.",
+            deleting_deck=deck["slug"],
+        )
+    try:
+        notices.delete_deck(request.app.state.db_path, deck_slug)
+    except notices.DeckNotFound as error:
+        raise HTTPException(status_code=404, detail="Deck not found") from error
+    except notices.ProtectedDeck as error:
+        return _admin_grid(request, session.csrf, status=400, error=str(error))
+    return _redirect("/admin")
 
 
 @router.post("/admin/posts")
@@ -178,30 +325,34 @@ def publish(
     body: Annotated[str, Form()] = "",
     pinned: Annotated[str, Form()] = "",
     csrf: Annotated[str, Form()] = "",
+    deck_slug: Annotated[str | None, Form()] = None,
 ):
-    session = active_session(request)
-    if session is None or session.stage == "anonymous":
-        return _redirect("/login")
-    if session.stage == "setup":
-        return _redirect("/admin/password")
+    session, redirect = _admin_access(request)
+    if redirect is not None:
+        return redirect
     _require_csrf(session, csrf)
+    assert session is not None
     path = request.app.state.db_path
+    selected_slug = deck_slug if deck_slug is not None else "general"
+    deck = _get_deck(request, selected_slug)
     title, body = title.strip(), body.strip()
     should_pin = pinned.lower() in {"on", "true", "1", "yes"}
     if not (1 <= len(title) <= 140 and 1 <= len(body) <= 4000):
-        return render(
+        return _composer(
             request,
-            "admin.html",
+            session.csrf,
+            deck,
             status=400,
-            csrf=session.csrf,
-            posts=notices.list_posts(path),
             error="Add a title (up to 140 characters) and a notice (up to 4,000 characters).",
             draft_title=title[:140],
             draft_body=body[:4000],
             draft_pinned=should_pin,
         )
-    notices.create_post(path, title, body, should_pin)
-    return _redirect("/admin")
+    try:
+        notices.create_post(path, title, body, should_pin, selected_slug)
+    except notices.DeckNotFound as error:
+        raise HTTPException(status_code=404, detail="Deck not found") from error
+    return _redirect(f"/admin/decks/{deck['slug']}" if deck_slug is not None else "/admin")
 
 
 @router.post("/logout")

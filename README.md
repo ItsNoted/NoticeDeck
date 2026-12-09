@@ -2,7 +2,21 @@
 
 A public bulletin board for teams and communities. Readers can open the page and see the latest notices without an account. Only people who publish need to sign in.
 
-The first version includes a responsive public feed, shareable post links, pinned notices, and a publishing screen. Dark mode is the default; switch to light mode with the moon control. Post timestamps show how long ago they were published, with the exact date available on the time element.
+[Try the read-only demo](https://itsnoted.github.io/NoticeDeck/) · [Preview the admin grid](https://itsnoted.github.io/NoticeDeck/demo/admin/)
+
+## Features
+
+**For readers**
+- Browse each deck without an account and share links to individual notices.
+- See pinned notices, relative timestamps, and a divider for new notices since your last visit.
+- Switch between dark and light themes.
+
+**For admins**
+- Create, rename, and delete decks from a grid that shows each deck’s latest notice.
+- Publish or pin a notice to a specific deck with the destination shown in the composer.
+- Set a team name and logo. First sign-in requires a one-time setup code and a new password.
+
+**Not available yet:** Real push notifications and subscriptions. The demo shows the opt-in design without asking for permission.
 
 ## Run with Docker
 
@@ -29,11 +43,17 @@ The named volume holds the SQLite database and first-run setup details. Back it 
 
 Keep secure session cookies enabled on a networked installation. Use an **HTTPS** reverse proxy for admin access from another device. For local development only, you can set `NOTICEDECK_COOKIE_SECURE=false` and bind the dev server to loopback.
 
+### Decks
+
+The public board starts with **General**. Add a deck from the admin grid for any group that needs its own feed. Use the **New notice** link on that deck’s card to publish to it. When you have more than one deck, visitors can switch between feeds without signing in.
+
+Renaming a deck updates its URL slug. Older deck links redirect, and the deck keeps its notification channel ID. You can rename the default deck, but you can’t delete it. If you delete another deck, its notices move to the default deck and keep their original links.
+
 ### HTTPS and phone notifications
 
 The public feed can be read over ordinary HTTP on a trusted LAN. **Web Push requires HTTPS on the address people actually open on their phones.** An HTTP LAN URL is not a suitable push setup, even if it loads the feed. On iPhone, people must also [add the site to their Home Screen and allow notifications](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/).
 
-The header bell explains phone setup, but this first version does not send push notifications yet. The public feed and admin publishing work without a push service.
+The header bell shows the deck choices and explains phone setup. Decks have separate channel IDs, but delivery and live subscriptions are not implemented yet. The public feed and admin publishing work without a push service.
 
 When Web Push is added, tapping an alert will open the original notice on the web, not the feed. The notification shows a short preview; the permanent notice page contains the complete message and is readable without an account.
 
@@ -74,3 +94,8 @@ In another terminal, run `python -m pytest` and `ruff check .`. Local data is wr
 - `noticedeck/templates/`: server-rendered public and publishing pages.
 - `noticedeck/static/`: CSS, icons, and small JavaScript enhancements.
 - `tests/`: behavior and regression tests.
+
+
+## Temporary design preview
+
+The Pages site is a read-only preview rendered from the app templates with fictional notices. It does not publish notices, ask for notification permission, or subscribe visitors. Run `python scripts/build_pages_preview.py` to generate the preview in `dist/pages-preview`. With GitHub Actions selected as the Pages source, merges to `main` rebuild and deploy it automatically.

@@ -9,6 +9,15 @@
     {% else %}
     <p class="alert-status">Push notifications aren’t available yet.</p>
     {% endif %}
+    {% if decks|default([])|length > 1 %}
+    <fieldset class="alert-decks" disabled aria-describedby="deck-alert-unavailable">
+      <legend>Deck alerts</legend>
+      <p id="deck-alert-unavailable">When alerts are available, choose which decks can notify you.</p>
+      {% for available_deck in decks %}
+      <label><input type="checkbox" disabled> <span>{{ available_deck.name }}</span></label>
+      {% endfor %}
+    </fieldset>
+    {% endif %}
     <p><a href="/notifications">How to set up phone alerts</a></p>
   </section>
 </details>
