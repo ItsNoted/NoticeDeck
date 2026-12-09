@@ -1,27 +1,33 @@
+{% set board_name = team_name|default("NoticeDeck", true) -%}
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <meta name="description" content="Read the latest announcements on NoticeDeck. No account needed.">
-  <title>{% block title %}NoticeDeck{% endblock %}</title>
+  <meta name="description" content="Read the latest announcements from {{ board_name }}. No account needed.">
+  <title>{% block title %}{{ board_name }}{% endblock %}</title>
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
   <script src="/static/theme.js"></script>
   <link rel="stylesheet" href="/static/site.css">
   <script src="/static/relative-time.js" defer></script>
+  {% block head_assets %}{% endblock %}
 </head>
 <body>
   <a class="skip-link" href="#content">Skip to content</a>
   <header class="masthead">
     <div class="masthead-inner">
-      <a class="brand" href="/" aria-label="NoticeDeck home">
+      <a class="brand" href="/" aria-label="{{ board_name }} home">
+        {% if team_logo_url|default(none) %}
+        <img class="brand-logo" src="{{ team_logo_url }}" width="30" height="30" alt="">
+        {% else %}
         <svg class="brand-mark" width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
           <rect width="30" height="30" rx="8" fill="currentColor"/>
           <path d="M8.5 10h13m-13 5h9m-9 5h5" stroke="var(--mark-ink)" stroke-width="2" stroke-linecap="round" fill="none"/>
           <circle cx="21" cy="20" r="1.4" fill="var(--mark-ink)"/>
         </svg>
-        <span>NoticeDeck</span>
+        {% endif %}
+        <span class="brand-name">{{ board_name }}</span>
       </a>
       <div class="header-controls">
         {% block header_actions %}{% endblock %}
@@ -36,7 +42,7 @@
     {% block content %}{% endblock %}
   </main>
   <footer class="site-footer">
-    <span>NoticeDeck</span>
+    <span>Powered by NoticeDeck</span>
     {% block footer_actions %}<a href="/admin">Admin</a>{% endblock %}
   </footer>
 </body>

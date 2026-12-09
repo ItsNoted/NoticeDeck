@@ -37,6 +37,26 @@ This first version does not send push notifications yet. The public feed and adm
 
 When Web Push is added, tapping an alert will open the original notice on the web, not the feed. The notification shows a short preview; the permanent notice page contains the complete message and is readable without an account.
 
+## Team branding
+
+Set `NOTICEDECK_TEAM_NAME` to the display name (up to 64 characters). To show a logo, set `NOTICEDECK_TEAM_LOGO_FILE` to a local PNG, JPEG, or WebP file up to 512 KiB. Without a custom logo, the default mark stays in place.
+
+For Docker Compose, put a readable `team-logo.png` next to `compose.yaml` and create `compose.override.yaml`:
+
+```yaml
+services:
+  noticedeck:
+    environment:
+      NOTICEDECK_TEAM_NAME: Northbank Community
+      NOTICEDECK_TEAM_LOGO_FILE: /run/noticedeck/team-logo.png
+    volumes:
+      - ./team-logo.png:/run/noticedeck/team-logo.png:ro
+```
+
+Run `docker compose up -d` to apply the override. The new name and logo show in the header, and NoticeDeck is credited in the footer.
+
+The optional **New since your last visit** divider is remembered in the browser on that device. It only appears when there are both newer and older notices to separate. Pinned notices are not used to place it. No account or server-side tracking is required.
+
 ## Local development
 
 ```sh

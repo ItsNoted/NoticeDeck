@@ -1,12 +1,16 @@
 {% extends "base.html" %}
 {% from "_post.html" import notice %}
+{% block head_assets %}
+  <link rel="stylesheet" href="/static/visit-marker.css">
+  <script src="/static/visit-marker.js" defer></script>
+{% endblock %}
 {% block content %}
   <div class="section-heading">
     <h1>Latest updates</h1>
     <span class="feed-label"><span class="feed-dot" aria-hidden="true"></span>Public feed</span>
   </div>
   {% if posts %}
-  <div class="notice-list">
+  <div class="notice-list" data-visit-feed>
     {% for post in posts %}{{ notice(post) }}{% endfor %}
   </div>
   {% else %}

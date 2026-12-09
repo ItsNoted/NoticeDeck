@@ -13,7 +13,12 @@ def render(request: Request, name: str, *, status: int = 200, **context):
     return request.app.state.templates.TemplateResponse(
         request=request,
         name=name,
-        context={"site_name": "NoticeDeck", **context},
+        context={
+            "site_name": "NoticeDeck",
+            "team_name": request.app.state.settings.team_name,
+            "team_logo_url": "/team-logo" if request.app.state.team_logo is not None else None,
+            **context,
+        },
         status_code=status,
     )
 

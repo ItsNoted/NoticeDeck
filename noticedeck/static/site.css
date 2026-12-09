@@ -52,9 +52,11 @@ a:hover { text-decoration-thickness: 2px; }
   margin-inline: auto;
 }
 .masthead-inner { height: 65px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.brand { display: inline-flex; align-items: center; gap: .63rem; color: var(--text); text-decoration: none; font-size: 1.02rem; font-weight: 700; letter-spacing: -.035em; }
+.brand { display: inline-flex; min-width: 0; align-items: center; gap: .63rem; color: var(--text); text-decoration: none; font-size: 1.02rem; font-weight: 700; letter-spacing: -.035em; }
+.brand-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand-logo { display: block; flex: 0 0 auto; border-radius: 8px; object-fit: contain; }
 .brand-mark { flex: 0 0 auto; color: var(--accent); }
-.header-controls { display: flex; align-items: center; gap: .7rem; }
+.header-controls { display: flex; flex: 0 0 auto; align-items: center; gap: .7rem; }
 .header-controls form { display: flex; }
 .theme-button, .quiet-button {
   display: inline-flex;

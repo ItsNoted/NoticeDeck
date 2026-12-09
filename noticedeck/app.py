@@ -3,14 +3,14 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from .db import prepare_database
 from .routes import admin, public
 from .security import initialize_admin
-from .settings import Settings
+from .settings import Settings, read_team_logo
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 CSP = (
@@ -24,6 +24,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        app.state.team_logo = (
+            read_team_logo(settings.team_logo_file) if settings.team_logo_file else None
+        )
         app.state.db_path = prepare_database(settings.data_dir)
         initialize_admin(app.state.db_path, settings.data_dir)
         yield
@@ -42,6 +45,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     application.include_router(public.router)
     application.include_router(admin.router)
+
+    @application.get("/team-logo", include_in_schema=False)
+    def team_logo(request: Request) -> Response:
+        logo = request.app.state.team_logo
+        if logo is None:
+            raise HTTPException(status_code=404)
+        data, media_type = logo
+        return Response(
+            data, media_type=media_type, headers={"Cache-Control": "public, max-age=300"}
+        )
 
     @application.middleware("http")
     async def security_headers(request: Request, call_next):
