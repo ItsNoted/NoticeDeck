@@ -131,6 +131,8 @@ These ideas are planned, not available yet.
 - [ ] **Deck-level publishing access:** Let people publish to their assigned decks without giving them full admin access.
 - [ ] **Custom flyer builder:** Add your own title, description, and optional details to a printable flyer. The deck’s QR code stays front and center.
 - [ ] **Notice expiration:** Set a time for a notice to leave the active feed and stop trying to deliver its alert.
+- [ ] **Public deck embeds:** Copy an embed code into an existing website to show selected notices from a public deck. Password-protected decks aren’t embeddable.
+- [ ] **Push insights:** See subscription counts per deck and send attempts, provider acceptances, failures, and expired subscriptions per notice. Count recorded notification taps when the browser can report them. Show totals, not individual activity; provider acceptance does not prove the alert appeared, and taps are not read receipts.
 
 ## Temporary design preview
 
