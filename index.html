@@ -37,6 +37,19 @@
     
     <p class="alert-status">For demonstration only. You can’t subscribe to alerts here.</p>
     
+    
+    <fieldset class="alert-decks" disabled aria-describedby="deck-alert-unavailable">
+      <legend>Deck alerts</legend>
+      <p id="deck-alert-unavailable">When alerts are available, choose which decks can notify you.</p>
+      
+      <label><input type="checkbox" disabled> <span>General</span></label>
+      
+      <label><input type="checkbox" disabled> <span>Youth Group</span></label>
+      
+      <label><input type="checkbox" disabled> <span>Choir</span></label>
+      
+    </fieldset>
+    
     <p><a href="./notifications/">How to set up phone alerts</a></p>
   </section>
 </details>
@@ -54,6 +67,23 @@
     <span class="feed-label"><span class="feed-dot" aria-hidden="true"></span>Public feed</span>
   </div>
   
+  <nav class="deck-nav" aria-label="Decks">
+    
+    
+    
+    <a href="./" aria-current="page">General</a>
+    
+    
+    
+    <a href="./decks/youth-group/">Youth Group</a>
+    
+    
+    
+    <a href="./decks/choir/">Choir</a>
+    
+  </nav>
+  
+  
   <div class="notice-list" data-visit-feed data-preview-cutoff-seconds="3600">
     <article class="notice notice-pinned">
   <div class="notice-header">
@@ -63,12 +93,12 @@
       Pinned
       
     </span>
-    <time class="notice-time" datetime="2026-12-09T19:13:48.222311Z" data-preview-age="24" title="2026-12-09T19:13:48.222311Z" data-relative-time>24 seconds ago</time>
+    <time class="notice-time" datetime="2026-12-08T23:59:36Z" data-preview-age="24" title="2026-12-08T23:59:36Z" data-relative-time>24s ago</time>
   </div>
   
   <h2><a href="./posts/1/">Saturday’s trail cleanup starts at 10</a></h2>
   
-  <p class="notice-body">The ground is still wet, so we’re starting an hour later. Meet at the north trailhead and bring gloves if you have them. We’ll have spare bags and grabbers at the check-in table.</p>
+  <p class="notice-body">The ground is still wet, so we’re starting an hour later. Meet at the north trailhead and bring gloves if you have them. We’ll have spare bags and grabbers.</p>
 </article><article class="notice" data-visit-post>
   <div class="notice-header">
     <span class="notice-type">
@@ -76,12 +106,12 @@
       <span class="notice-dot" aria-hidden="true"></span>Update
       
     </span>
-    <time class="notice-time" datetime="2026-12-09T19:06:12.222311Z" data-preview-age="480" title="2026-12-09T19:06:12.222311Z" data-relative-time>8 minutes ago</time>
+    <time class="notice-time" datetime="2026-12-08T23:52:00Z" data-preview-age="480" title="2026-12-08T23:52:00Z" data-relative-time>8m ago</time>
   </div>
   
   <h2><a href="./posts/2/">The workshop is open again</a></h2>
   
-  <p class="notice-body">The shelving is finished and the workbench is back in place. Drop in during regular hours. If you left a project on the old shelf, it’s on the cart by the door.</p>
+  <p class="notice-body">The shelving is finished and the workbench is back in place. Drop in during regular hours.</p>
 </article><article class="notice" data-visit-post>
   <div class="notice-header">
     <span class="notice-type">
@@ -89,12 +119,12 @@
       <span class="notice-dot" aria-hidden="true"></span>Update
       
     </span>
-    <time class="notice-time" datetime="2026-12-09T16:14:12.222311Z" data-preview-age="10800" title="2026-12-09T16:14:12.222311Z" data-relative-time>3 hours ago</time>
+    <time class="notice-time" datetime="2026-12-08T21:00:00Z" data-preview-age="10800" title="2026-12-08T21:00:00Z" data-relative-time>3h ago</time>
   </div>
   
   <h2><a href="./posts/3/">Bring a mug to Thursday’s meetup</a></h2>
   
-  <p class="notice-body">We’ll have coffee and hot water by the front desk. If you’re coming for the first time, use the glass doors facing the courtyard.</p>
+  <p class="notice-body">We’ll have coffee and hot water by the front desk.</p>
 </article><article class="notice" data-visit-post>
   <div class="notice-header">
     <span class="notice-type">
@@ -102,12 +132,12 @@
       <span class="notice-dot" aria-hidden="true"></span>Update
       
     </span>
-    <time class="notice-time" datetime="2026-12-07T19:14:12.222311Z" data-preview-age="172800" title="2026-12-07T19:14:12.222311Z" data-relative-time>2 days ago</time>
+    <time class="notice-time" datetime="2026-12-07T00:00:00Z" data-preview-age="172800" title="2026-12-07T00:00:00Z" data-relative-time>2d ago</time>
   </div>
   
   <h2><a href="./posts/4/">An easier way to find updates</a></h2>
   
-  <p class="notice-body">This board is where we’ll post schedule changes and short announcements. Anyone can read it. You can also share a link to an individual notice.</p>
+  <p class="notice-body">Anyone can read this board. You can also share a link to an individual notice.</p>
 </article>
   </div>
   
@@ -122,7 +152,7 @@
         </svg>
       </a>
     </div>
-    <span>Design preview · Sample notices</span>
+    <span><a href="./demo/admin/">Admin preview</a> · Sample notices</span>
   </footer>
 </body>
 </html>
