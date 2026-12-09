@@ -381,8 +381,99 @@ VOLUNTEERS_SAMPLES = (
 )
 
 
+RADIO_PATH = "examples/radio-club"
+RADIO_DECKS = (
+    ("Club News", "club-news", "Meetings, workshops, and club events."),
+    ("Nets", "nets", "Schedules for on-air gatherings and check-ins."),
+    ("Repeater Status", "repeater-status", "Service updates for the club’s repeaters."),
+)
+RADIO_SAMPLES = (
+    (
+        1,
+        "club-news",
+        "Saturday antenna workshop moved indoors",
+        "Meet in the community center workshop at 10. Bring any connector you want help identifying.",
+        True,
+        520,
+    ),
+    (
+        2,
+        "club-news",
+        "First radio? Bring it to the next meeting",
+        "We’re setting aside the first half hour to help new operators get familiar with their radios.",
+        False,
+        28200,
+    ),
+    (
+        3,
+        "club-news",
+        "Spring field day planning starts Thursday",
+        "We’ll sketch out station layouts and talk about equipment people can lend.",
+        False,
+        186000,
+    ),
+    (
+        4,
+        "nets",
+        "Tonight’s check-in net starts at 8",
+        "We’re starting half an hour later than usual. New operators are welcome to check in.",
+        True,
+        260,
+    ),
+    (
+        5,
+        "nets",
+        "Sunday’s simplex practice is still on",
+        "We’ll compare who can hear each other without using the repeater. Start at 4 and keep check-ins short.",
+        False,
+        41200,
+    ),
+    (
+        6,
+        "nets",
+        "Looking for a net control volunteer",
+        "Take one Wednesday this month. Another operator can walk you through the roll call on your first night.",
+        False,
+        270000,
+    ),
+    (
+        7,
+        "repeater-status",
+        "Hilltop repeater is back on the air",
+        "The crew replaced the power supply this morning. Mention any unusual drops at the next club check-in.",
+        True,
+        1010,
+    ),
+    (
+        8,
+        "repeater-status",
+        "Hillside repeater test window on Saturday",
+        "Expect a brief interruption between 9 and 10 while the crew checks the backup battery.",
+        False,
+        63000,
+    ),
+    (
+        9,
+        "repeater-status",
+        "Hilltop link audio is quieter than usual",
+        "The repeater is still usable. The crew will check the link during the next maintenance visit.",
+        False,
+        149000,
+    ),
+)
+
+
 # Fictional organizations and original marks, used only by the static demo.
 DEMO_BRANDS = {
+    "radio": (
+        "Alder Signal Radio Club",
+        "#233451",
+        "#b9d9ff",
+        (
+            '<path d="M7 9a7 7 0 0 0 0 8m10-8a7 7 0 0 1 0 8M4.5 6.5a10 10 0 0 0 0 13'
+            'm15-13a10 10 0 0 1 0 13M12 14v5m-2 0h4"/><circle cx="12" cy="11" r="2"/>'
+        ),
+    ),
     "campus": (
         "Cedar Vale College",
         "#123438",
@@ -754,6 +845,8 @@ def main():
         VOLUNTEERS_SAMPLES,
     )
 
+    render_example(RADIO_PATH, "radio", RADIO_DECKS, RADIO_SAMPLES)
+
     copy_assets()
     for deck in decks:
         route = "" if deck["is_default"] else f"decks/{deck['slug']}/"
@@ -812,6 +905,7 @@ def main():
             "../examples/neighborhood/",
             "../examples/athletics/",
             "../examples/volunteers/",
+            "../examples/radio-club/",
         )
     )
     football = (OUTPUT / ATHLETICS_PATH / "decks/football/index.html").read_text()
@@ -828,6 +922,7 @@ def main():
         (NEIGHBORHOOD_PATH, "neighborhood"),
         (ATHLETICS_PATH, "athletics"),
         (VOLUNTEERS_PATH, "volunteers"),
+        (RADIO_PATH, "radio"),
     ):
         sample = (OUTPUT / route / "index.html").read_text()
         assert f">{DEMO_BRANDS[brand][0]}</span>" in sample, (route, brand)
@@ -839,6 +934,13 @@ def main():
     assert all(0 < sample[-1] < 7 * 86400 for sample in ATHLETICS_SAMPLES)
     theater = (OUTPUT / ATHLETICS_PATH / "decks/theater/index.html").read_text()
     assert "rehearsal moved to the black box" in theater and "kickoff moved" not in theater
+    for route, label in (
+        ("", "Saturday antenna workshop"),
+        ("decks/nets", "check-in net starts at 8"),
+        ("decks/repeater-status", "Hilltop repeater is back on the air"),
+    ):
+        radio_page = (OUTPUT / RADIO_PATH / route / "index.html").read_text()
+        assert label in radio_page and radio_page.count("data-preview-age=") == 3
     shifts = (OUTPUT / VOLUNTEERS_PATH / "decks/shifts/index.html").read_text()
     assert "Saturday sorting shift moved to noon" in shifts and "Food drive starts" not in shifts
     print(f"Validated {len(pages)} static preview pages.")
