@@ -173,6 +173,78 @@ ATHLETICS_SAMPLES = (
         False,
         86000,
     ),
+    (
+        7,
+        "general",
+        "Winter sports forms are at the front office",
+        "Pick one up before Friday if you missed the signup table. Return the signed form to the athletics office.",
+        False,
+        15300,
+    ),
+    (
+        8,
+        "general",
+        "North lot closed during bus pickup",
+        "Use the east lot after school today. The north lot reopens once the team buses leave.",
+        False,
+        83700,
+    ),
+    (
+        9,
+        "general",
+        "Athletics office hours this week",
+        "The office is open until 4:30 on Tuesday and Thursday for gear returns and registration questions.",
+        False,
+        265500,
+    ),
+    (
+        10,
+        "football",
+        "Bring both jerseys to Friday’s game",
+        "Pack your light and dark jerseys. Coaches will confirm which one to wear at warmups.",
+        False,
+        21800,
+    ),
+    (
+        11,
+        "football",
+        "Film review starts at 3:45 tomorrow",
+        "Head to the team room after school. This replaces the first half of the usual practice.",
+        False,
+        44200,
+    ),
+    (
+        12,
+        "football",
+        "Away game pickup is at the east gate",
+        "Families picking up after the away game should use the east gate, not the bus lane.",
+        False,
+        171000,
+    ),
+    (
+        13,
+        "volleyball",
+        "Thursday open gym starts at 4:15",
+        "The main gym opens after the final bell. Bring court shoes and check in with a coach at the door.",
+        False,
+        2750,
+    ),
+    (
+        14,
+        "volleyball",
+        "Bring warmup shirts to the next match",
+        "The team is taking a quick group photo before warmups. Plan to arrive ten minutes early.",
+        False,
+        118000,
+    ),
+    (
+        15,
+        "volleyball",
+        "Saturday invitational bracket is posted",
+        "Check the bracket by the gym entrance. The first Ravens match is on Court 2.",
+        False,
+        284900,
+    ),
 )
 
 
@@ -646,6 +718,10 @@ def main():
         sample = (OUTPUT / route / "index.html").read_text()
         assert f">{DEMO_BRANDS[brand][0]}</span>" in sample, (route, brand)
         assert sample.count(brand_icon(brand).lstrip("/")) == 2, (route, brand)
+    assert all(
+        sum(sample[1] == slug for sample in ATHLETICS_SAMPLES) == 5
+        for slug in ("general", "football", "volleyball")
+    )
     shifts = (OUTPUT / VOLUNTEERS_PATH / "decks/shifts/index.html").read_text()
     assert "Saturday sorting shift moved to noon" in shifts and "Food drive starts" not in shifts
     print(f"Validated {len(pages)} static preview pages.")
