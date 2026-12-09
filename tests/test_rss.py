@@ -4,8 +4,10 @@ from fastapi.testclient import TestClient
 
 from noticedeck.app import create_app
 from noticedeck.db import connection
-from noticedeck.posts import create_deck, create_post, delete_deck, rename_deck
+from noticedeck.deck_security import change_protection
+from noticedeck.posts import create_deck, create_post, delete_deck, get_deck, rename_deck
 from noticedeck.rss import render_rss
+from noticedeck.security import COOKIE_NAME, new_session
 from noticedeck.settings import Settings
 
 ORIGIN = "https://notices.example.test"
@@ -121,3 +123,65 @@ def test_renderer_escapes_xml_and_reader_html_and_formats_gmt():
     assert item.findtext("title") == "A & B  <hello>"
     assert item.findtext("description") == "Coffee &amp; crêpes  &lt;b&gt;not HTML&lt;/b&gt;"
     assert item.findtext("pubDate") == "Wed, 09 Dec 2026 15:11:12 GMT"
+
+
+def test_admin_rss_settings_persist_and_cover_root_and_aliases(tmp_path):
+    settings = Settings(data_dir=tmp_path)
+    app = create_app(settings)
+    with TestClient(app, base_url=ORIGIN, follow_redirects=False) as client:
+        path = app.state.db_path
+        create_deck(path, "Announcements")
+        assert get_deck(path, "announcements")["rss_enabled"] is True
+        assert get_deck(path, "general")["rss_enabled"] is True
+        create_post(path, "Existing notice", "Still visible on the deck", False)
+        assert client.post("/admin/decks/general/rss", data={"enabled": "no"}).status_code == 303
+        assert client.get("/rss.xml").status_code == 200
+        session, token = new_session(path, "admin")
+        client.cookies.set(COOKIE_NAME, token)
+        change_url = "/admin/decks/general/rss"
+        assert client.post(change_url, data={"enabled": "no", "csrf": "wrong"}).status_code == 403
+        assert client.post(change_url, data={"csrf": session.csrf}).status_code == 400
+        assert (
+            client.post(change_url, data={"enabled": "no", "csrf": session.csrf}).status_code == 303
+        )
+        rename_deck(path, "general", "Main Updates")
+        assert "Existing notice" in client.get("/").text
+        for url in ("/rss.xml", "/decks/general/rss.xml", "/decks/main-updates/rss.xml"):
+            result = client.get(url)
+            assert result.status_code == 404
+            assert result.headers["cache-control"] == "no-store"
+        assert client.get("/decks/announcements/rss.xml").status_code == 200
+
+    app = create_app(settings)
+    with TestClient(app, base_url=ORIGIN, follow_redirects=False) as client:
+        path = app.state.db_path
+        assert get_deck(path, "general")["rss_enabled"] is False
+        assert client.get("/rss.xml").status_code == 404
+        session, token = new_session(path, "admin")
+        client.cookies.set(COOKIE_NAME, token)
+        change_protection(path, 1, "A strong shared password")
+        assert (
+            client.post(change_url, data={"enabled": "yes", "csrf": session.csrf}).status_code
+            == 303
+        )
+        assert client.get("/rss.xml").status_code == 404
+        change_protection(path, 1, None)
+        assert _parse(client.get("/rss.xml")).findtext("item/title") == "Existing notice"
+        assert client.get("/decks/general/rss.xml").status_code == 301
+
+
+def test_migrates_deck_rss_enabled_without_replacing_existing_decks(tmp_path):
+    settings = Settings(data_dir=tmp_path)
+    app = create_app(settings)
+    with TestClient(app, base_url=ORIGIN):
+        path = app.state.db_path
+        create_deck(path, "Older deck")
+        create_post(path, "Notice before upgrade", "Preserved", False, "older-deck")
+        with connection(path) as db:
+            db.execute("ALTER TABLE decks DROP COLUMN rss_enabled")
+    app = create_app(settings)
+    with TestClient(app, base_url=ORIGIN) as client:
+        assert get_deck(app.state.db_path, "older-deck")["rss_enabled"] is True
+        assert _parse(client.get("/decks/older-deck/rss.xml")).findtext("item/title") == (
+            "Notice before upgrade"
+        )

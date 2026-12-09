@@ -285,6 +285,32 @@ def rename_deck(
     return _redirect("/admin")
 
 
+@router.post("/admin/decks/{deck_slug}/rss")
+def configure_rss(
+    request: Request,
+    deck_slug: str,
+    enabled: Annotated[str, Form()] = "",
+    csrf: Annotated[str, Form()] = "",
+):
+    session, redirect = _admin_access(request)
+    if redirect is not None:
+        return redirect
+    _require_csrf(session, csrf)
+    assert session is not None
+    deck = _get_deck(request, deck_slug)
+    if enabled not in {"yes", "no"}:
+        return _admin_grid(
+            request,
+            session.csrf,
+            status=400,
+            configuring_rss_deck=deck["slug"],
+            rss_error="Choose whether to enable or disable this deck’s RSS feed.",
+        )
+    if not notices.set_rss_enabled(request.app.state.db_path, deck["id"], enabled == "yes"):
+        raise HTTPException(status_code=404, detail="Deck not found")
+    return _redirect("/admin")
+
+
 @router.post("/admin/decks/{deck_slug}/protection")
 def protection(
     request: Request,

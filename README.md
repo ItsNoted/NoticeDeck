@@ -12,9 +12,9 @@ A public bulletin board for teams and communities. Readers can open the page and
 - Switch between dark and light themes.
 
 **For admins**
-- Create, rename, and delete decks from a grid that shows each deck’s latest notice.
+- Manage decks from a grid that shows each deck’s notice count and latest post.
 - Publish or pin a notice to a specific deck with the destination shown in the composer.
-- Add or remove a shared password on any deck. Decks are public by default.
+- Turn RSS on or off per deck, or add a shared password. Decks are public by default.
 - Set a team name and logo. First sign-in requires a one-time setup code and a new password.
 
 **Not available yet:** Real push notifications and subscriptions. The demo shows the opt-in design without asking for permission.
@@ -50,9 +50,13 @@ The public board starts with **General**. Add a deck from the admin grid for any
 
 Renaming a deck updates its URL slug. Older deck links redirect, and the deck keeps its notification channel ID. You can rename the default deck, but you can’t delete it. If you delete another deck, its notices move to the default deck and keep their original links.
 
+### Deck RSS
+
+Public decks offer RSS by default. In the admin grid, open a deck’s **Settings** to turn off its RSS feed without hiding the board. The feed icon disappears and its URL stops serving notices. Password protection always turns off RSS access, even if RSS is enabled in settings.
+
 ### Deck passwords
 
-Existing and new decks are public unless an admin sets a password. Open **Password** on the deck card in the admin grid. Readers use a separate NoticeDeck password screen, with no account needed. Use HTTPS when readers enter a password over the network.
+Existing and new decks are public unless an admin sets a password. Open **Settings** on the deck card in the admin grid. Readers use a separate NoticeDeck password screen, with no account needed. Use HTTPS when readers enter a password over the network.
 
 A protected deck’s notices also require its password at their direct links. RSS is unavailable for that deck. Removing the password makes its notices public again. A protected deck with notices can’t be deleted while locked, so those notices can’t accidentally move to a public deck. Protection does not erase copies someone already saved while the deck was public.
 

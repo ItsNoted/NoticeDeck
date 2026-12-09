@@ -72,6 +72,7 @@ def _deck(row) -> dict:
         "is_default": row["id"] == DEFAULT_DECK_ID,
         "latest_post": None,
         "is_protected": row["password_hash"] is not None,
+        "rss_enabled": bool(row["rss_enabled"]),
     }
 
 
@@ -91,6 +92,8 @@ def _lookup_deck(db: sqlite3.Connection, slug: str):
 
 def list_decks(path: Path, *, include_latest: bool = False) -> list[dict]:
     with connection(path) as db:
+        if include_latest:
+            db.execute("BEGIN")
         decks = [
             _deck(row)
             for row in db.execute(
@@ -108,8 +111,15 @@ def list_decks(path: Path, *, include_latest: bool = False) -> list[dict]:
                     "ORDER BY q.created_at DESC, q.id DESC LIMIT 1)"
                 )
             }
+            counts = {
+                row["deck_id"]: row["notice_count"]
+                for row in db.execute(
+                    "SELECT deck_id, count(*) AS notice_count FROM posts GROUP BY deck_id"
+                )
+            }
             for deck in decks:
                 deck["latest_post"] = latest.get(deck["id"])
+                deck["notice_count"] = counts.get(deck["id"], 0)
     return decks
 
 
@@ -123,6 +133,32 @@ def get_deck_access(path: Path, slug: str) -> tuple[dict, int] | None:
     with connection(path) as db:
         row = _lookup_deck(db, slug)
     return (_deck(row), row["password_version"]) if row is not None else None
+
+
+def set_rss_enabled(path: Path, deck_id: int, enabled: bool) -> bool:
+    with connection(path) as db:
+        return (
+            db.execute(
+                "UPDATE decks SET rss_enabled = ? WHERE id = ? AND archived = 0",
+                (int(enabled), deck_id),
+            ).rowcount
+            == 1
+        )
+
+
+def get_rss_feed(path: Path, slug: str) -> tuple[dict, list[dict]] | None:
+    """Read access settings and notice contents from the same SQLite snapshot."""
+    with connection(path) as db:
+        db.execute("BEGIN")
+        deck = _lookup_deck(db, slug)
+        if deck is None or not deck["rss_enabled"] or deck["password_hash"] is not None:
+            return None
+        rows = db.execute(
+            POST_SELECT + "WHERE d.id = ? ORDER BY p.created_at DESC, p.id DESC LIMIT 50",
+            (deck["id"],),
+        ).fetchall()
+    now = int(time.time())
+    return _deck(deck), [_post(row, now) for row in rows]
 
 
 def get_post_deck(path: Path, post_id: int) -> tuple[dict, int] | None:

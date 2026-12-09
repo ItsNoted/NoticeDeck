@@ -1,0 +1,46 @@
+.deck-actions-stable {
+  --new-notice-width: 8.25em;
+  --actions-gap: .35rem;
+  display: block;
+  position: relative;
+  font-size: .8rem;
+}
+.deck-new-notice {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: var(--new-notice-width);
+  justify-content: center;
+  white-space: nowrap;
+}
+.deck-settings > summary {
+  margin-inline-start: calc(var(--new-notice-width) + var(--actions-gap));
+}
+.deck-settings[open] > summary {
+  color: var(--text);
+  border-color: var(--accent);
+}
+.deck-settings-panel {
+  display: grid;
+  gap: .8rem;
+  margin-top: .8rem;
+  padding: .8rem;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+}
+.deck-setting + .deck-setting {
+  border-top: 1px solid var(--line);
+  padding-top: .8rem;
+}
+.deck-setting h3 { margin: 0; font-size: .9rem; }
+.deck-setting p { margin-block: .25rem 0; color: var(--body); font-size: .81rem; }
+.deck-setting form { display: grid; gap: .35rem; margin-top: .45rem; }
+.deck-setting label { font-size: .81rem; color: var(--body); }
+.deck-setting input:not([type="hidden"], [type="checkbox"]), .deck-setting select {
+  width: 100%; min-width: 0; min-height: 44px; padding: .45rem; border-radius: 7px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit;
+}
+.deck-setting .make-public { border-top: 1px solid var(--line); padding-top: .65rem; }
+
+.deck-card-count { font-variant-numeric: tabular-nums; }
