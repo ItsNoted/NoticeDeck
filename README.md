@@ -33,7 +33,7 @@ Keep secure session cookies enabled on a networked installation. Use an **HTTPS*
 
 The public feed can be read over ordinary HTTP on a trusted LAN. **Web Push requires HTTPS on the address people actually open on their phones.** An HTTP LAN URL is not a suitable push setup, even if it loads the feed. On iPhone, people must also [add the site to their Home Screen and allow notifications](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/).
 
-This first version does not send push notifications yet. The public feed and admin publishing work without a push service.
+The header bell explains phone setup, but this first version does not send push notifications yet. The public feed and admin publishing work without a push service.
 
 When Web Push is added, tapping an alert will open the original notice on the web, not the feed. The notification shows a short preview; the permanent notice page contains the complete message and is readable without an account.
 
