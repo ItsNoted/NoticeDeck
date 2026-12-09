@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_deck_nav.html" import deck_nav %}
+{% block title %}Unlock {{ deck.name }} · {{ board_name }}{% endblock %}
+{% block layout_class %}narrow{% endblock %}
+{% block head_assets %}
+  <link rel="stylesheet" href="/static/deck-unlock.css">
+{% endblock %}
+{% block content %}
+  {% if decks|default([])|length > 1 %}
+  {{ deck_nav(decks, deck, 'Switch decks', 'unlock-decks') }}
+  {% elif not deck.is_default %}
+  <a class="back-link" href="/">← Main deck</a>
+  {% endif %}
+  <section class="form-panel" aria-labelledby="unlock-title">
+    <p class="unlock-kicker">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+        <rect x="5.5" y="10" width="13" height="10" rx="2" stroke="currentColor" stroke-width="1.7"/>
+        <path d="M8.5 10V7a3.5 3.5 0 1 1 7 0v3m-3.5 4v2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>
+      Protected deck
+    </p>
+    <h1 id="unlock-title">{{ deck.name }}</h1>
+    {% if design_preview|default(false) %}
+    <p class="alert-status">For demonstration only. There’s no deck password to enter here.</p>
+    <p class="form-intro">In the full app, readers use the password shared by the deck owner.</p>
+    {% else %}
+    <p class="form-intro" id="deck-password-hint">Enter the password shared by the deck owner to read its notices. No account needed.</p>
+    {% if error %}<p class="form-error" id="deck-password-error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="/decks/{{ deck.slug }}/unlock">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      {% if next_post_id %}<input type="hidden" name="next_post_id" value="{{ next_post_id }}">{% endif %}
+      <label for="deck-password">Deck password</label>
+      <input id="deck-password" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" aria-describedby="deck-password-hint{% if error %} deck-password-error{% endif %}"{% if error %} aria-invalid="true"{% endif %} required>
+      <button class="primary-button" type="submit">Unlock deck</button>
+    </form>
+    {% endif %}
+  </section>
+{% endblock %}

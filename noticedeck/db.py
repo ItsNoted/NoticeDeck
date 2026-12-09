@@ -48,6 +48,23 @@ CREATE TABLE IF NOT EXISTS deck_slugs (
     deck_id INTEGER NOT NULL REFERENCES decks(id)
 )
 """
+PROTECTION_SCHEMA = (
+    """CREATE TABLE IF NOT EXISTS deck_grants (
+        token_digest TEXT PRIMARY KEY,
+        deck_id INTEGER NOT NULL REFERENCES decks(id),
+        version INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL
+    )""",
+    "CREATE INDEX IF NOT EXISTS deck_grants_deck ON deck_grants (deck_id)",
+    "CREATE INDEX IF NOT EXISTS deck_grants_expiry ON deck_grants (expires_at)",
+    """CREATE TABLE IF NOT EXISTS deck_unlock_attempts (
+        deck_id INTEGER NOT NULL REFERENCES decks(id),
+        source TEXT NOT NULL,
+        attempted_at INTEGER NOT NULL
+    )""",
+    "CREATE INDEX IF NOT EXISTS deck_unlock_time ON deck_unlock_attempts (attempted_at)",
+    "CREATE INDEX IF NOT EXISTS deck_unlock_deck_source ON deck_unlock_attempts (deck_id, source)",
+)
 POST_SCHEMA = """
 CREATE TABLE IF NOT EXISTS posts (
     id INTEGER PRIMARY KEY,
@@ -65,6 +82,12 @@ def migrate_decks(db: sqlite3.Connection) -> None:
     db.execute("BEGIN IMMEDIATE")
     db.execute(DECK_SCHEMA)
     db.execute(DECK_SLUG_SCHEMA)
+    deck_cols = {row["name"] for row in db.execute("PRAGMA table_info(decks)")}
+    if "password_hash" not in deck_cols:
+        db.execute("ALTER TABLE decks ADD COLUMN password_hash TEXT")
+        db.execute("ALTER TABLE decks ADD COLUMN password_version INTEGER NOT NULL DEFAULT 0")
+    for statement in PROTECTION_SCHEMA:
+        db.execute(statement)
     db.execute(
         "INSERT OR IGNORE INTO decks (id, name, name_key, slug) VALUES (?, ?, ?, ?)",
         (DEFAULT_DECK_ID, "General", "general", "general"),

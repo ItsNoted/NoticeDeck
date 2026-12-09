@@ -93,6 +93,7 @@ def make_fixture():
         ("General", "general", "Updates for everyone."),
         ("Youth Group", "youth-group", "Meetups and activities for the youth group."),
         ("Choir", "choir", "Rehearsals and announcements for the choir."),
+        ("Planning Team", "planning-team", ""),
     )
     decks = [
         {
@@ -102,6 +103,7 @@ def make_fixture():
             "description": description,
             "channel": f"deck:{i}",
             "is_default": i == 1,
+            "is_protected": slug == "planning-team",
             "latest_post": None,
         }
         for i, (name, slug, description) in enumerate(specs, 1)
@@ -113,6 +115,8 @@ def make_fixture():
     for key, slug, title, body, pinned, seconds in SAMPLES:
         date = (now - timedelta(seconds=seconds)).isoformat().replace("+00:00", "Z")
         deck = by_slug[slug]
+        if deck["is_protected"]:
+            raise ValueError("Do not publish sample posts from a protected deck")
         size, unit = next(
             (n, u) for n, u in ((86400, "d"), (3600, "h"), (60, "m"), (1, "s")) if seconds >= n
         )
@@ -273,7 +277,10 @@ def main():
     ]
     for deck in decks:
         slug = deck["slug"]
-        pages.append(render_deck(deck, f"decks/{slug}"))
+        if deck["is_protected"]:
+            pages.append(render("deck_unlock", f"decks/{slug}", deck=deck, active_deck=deck))
+        else:
+            pages.append(render_deck(deck, f"decks/{slug}"))
         pages.append(
             render(
                 "composer",
@@ -287,6 +294,8 @@ def main():
         pages.append(render("post", f"posts/{post['id']}", post=post, deck=deck, active_deck=deck))
 
     for deck in decks:
+        if deck["is_protected"]:
+            continue
         slug = deck["slug"]
         relative = "" if deck["is_default"] else f"decks/{slug}/"
         dest = OUTPUT / relative / "rss.xml"
@@ -308,6 +317,11 @@ def main():
     (OUTPUT / ".nojekyll").write_text("\n")
     for path in pages:
         validate(path)
+    locked = OUTPUT / "decks/planning-team/index.html"
+    assert "Protected deck" in locked.read_text()
+    assert "application/rss+xml" not in locked.read_text()
+    assert "For demonstration only." in locked.read_text()
+    assert not (locked.parent / "rss.xml").exists()
     assert "For demonstration only." in index.read_text()
     assert "data-preview-cutoff-seconds" in index.read_text()
     print(f"Validated {len(pages)} static preview pages.")

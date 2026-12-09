@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Decks · NoticeDeck{% endblock %}
+{% block head_assets %}
+  <link rel="stylesheet" href="/static/deck-unlock.css">
+{% endblock %}
 {% block header_actions %}
   {% if not design_preview|default(false) %}
   <form method="post" action="/logout">
@@ -23,11 +26,14 @@
     <article class="deck-card">
       <div class="deck-card-header">
         <h2>{{ card.name }}</h2>
-        {% if card.is_default %}<span class="deck-card-label">Main deck</span>{% endif %}
+        <div class="deck-card-indicators">
+          {% if card.is_default %}<span class="deck-card-label">Main deck</span>{% endif %}
+          <span class="deck-card-label">{{ 'Protected' if card.is_protected else 'Public' }}</span>
+        </div>
       </div>
       {% if card.description %}<p class="deck-card-description">{{ card.description }}</p>{% endif %}
       <div class="deck-card-latest">
-        {% if card.latest_post %}
+        {% if card.latest_post and not (design_preview|default(false) and card.is_protected) %}
         <span>Latest notice</span>
         <a href="/posts/{{ card.latest_post.id }}">{{ card.latest_post.title }}</a>
         {% else %}
@@ -46,7 +52,8 @@
             <button class="primary-button" type="submit">Save name</button>
           </form>
         </details>
-        {% if not card.is_default %}
+        {% include "_deck_protection.html" %}
+        {% if not card.is_default and not (card.is_protected and card.latest_post) %}
         <details class="deck-delete"{% if deleting_deck == card.slug %} open{% endif %}>
           <summary class="deck-action deck-action-delete" aria-label="Delete {{ card.name }}">Delete</summary>
           <form method="post" action="/admin/decks/{{ card.slug }}/delete">
@@ -63,7 +70,7 @@
         {% else %}
         <details class="deck-rename">
           <summary class="deck-action deck-action-muted" aria-label="View settings for {{ card.name }}">Settings</summary>
-          <p class="deck-preview-settings">In the full app, admins can rename this deck.{% if not card.is_default %} Deleting it moves notices to the main deck and keeps their links working.{% endif %}</p>
+          <p class="deck-preview-settings">In the full app, admins can rename this deck and manage password protection.{% if not card.is_default %} Deleting a public deck moves its notices to the main deck and keeps their links working.{% endif %}</p>
         </details>
         {% endif %}
       </div>
@@ -71,7 +78,7 @@
     {% endfor %}
   </div>
   {% if not design_preview|default(false) %}
-  <details class="form-panel deck-create"{% if error and not renaming_deck and not deleting_deck %} open{% endif %}>
+  <details class="form-panel deck-create"{% if error and not renaming_deck and not deleting_deck and not protecting_deck %} open{% endif %}>
     <summary><h2>Add a deck</h2></summary>
     <form method="post" action="/admin/decks">
       <input type="hidden" name="csrf" value="{{ csrf }}">

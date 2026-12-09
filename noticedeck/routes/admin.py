@@ -6,6 +6,7 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
 from .. import posts as notices
+from ..deck_security import change_protection
 from ..security import (
     COOKIE_NAME,
     DEFAULT_PASSWORD,
@@ -281,6 +282,47 @@ def rename_deck(
             renaming_deck=deck["slug"],
             draft_rename=name[: notices.MAX_DECK_NAME],
         )
+    return _redirect("/admin")
+
+
+@router.post("/admin/decks/{deck_slug}/protection")
+def protection(
+    request: Request,
+    deck_slug: str,
+    action: Annotated[str, Form()] = "",
+    password: Annotated[str, Form()] = "",
+    confirm_public: Annotated[str, Form()] = "",
+    csrf: Annotated[str, Form()] = "",
+):
+    session, redirect = _admin_access(request)
+    if redirect is not None:
+        return redirect
+    _require_csrf(session, csrf)
+    assert session is not None
+    deck = _get_deck(request, deck_slug)
+    error = None
+    if action == "set":
+        if (
+            not MIN_PASSWORD_LENGTH <= len(password) <= MAX_PASSWORD_LENGTH
+            or len(password.encode()) > MAX_PASSWORD_BYTES
+            or not password.strip()
+        ):
+            error = "Use 10 to 256 characters, with at least one non-space character."
+    elif action != "remove" or confirm_public != "yes":
+        error = "Confirm that this deck and its notices should become public."
+    if error is not None:
+        return _admin_grid(
+            request,
+            session.csrf,
+            status=400,
+            protecting_deck=deck["slug"],
+            protection_error=error,
+        )
+    changed = change_protection(
+        request.app.state.db_path, deck["id"], password if action == "set" else None
+    )
+    if not changed:
+        raise HTTPException(status_code=404, detail="Deck not found")
     return _redirect("/admin")
 
 

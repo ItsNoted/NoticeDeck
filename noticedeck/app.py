@@ -62,7 +62,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers["Content-Security-Policy"] = CSP
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
-        if request.url.path.startswith(("/login", "/admin", "/logout")):
+        if request.url.path in {"/", "/rss.xml", "/notifications"} or request.url.path.startswith(
+            ("/login", "/admin", "/logout", "/decks", "/posts")
+        ):
             response.headers["Cache-Control"] = "no-store"
         return response
 
