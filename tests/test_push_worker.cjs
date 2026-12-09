@@ -8,8 +8,10 @@ function worker() {
   const callbacks = {};
   const shown = [];
   const opened = [];
+  let installs = 0;
   const self = {
     location: { origin: "https://notices.test" },
+    skipWaiting: async () => { installs++; },
     addEventListener: (name, cb) => { callbacks[name] = cb; },
     registration: { showNotification: async (...args) => { shown.push(args); } },
     clients: {
@@ -21,15 +23,20 @@ function worker() {
     readFileSync(path.join(__dirname, "../noticedeck/static/push-worker.js"), "utf8"),
     { self, URL },
   );
-  return { callbacks, shown, opened };
+  return { callbacks, shown, opened, installs: () => installs };
 }
 
 test("push opens the exact same-origin notice", async () => {
   const { callbacks, shown, opened } = worker();
   let task;
   const waitUntil = (promise) => { task = promise; };
-  callbacks.push({ data: { json: () => ({ title: "New notice", url: "/posts/142" }) }, waitUntil });
+  callbacks.push({
+    data: { json: () => ({ title: "Practice moved to the gym at 4", deck: "Football", url: "/posts/142" }) },
+    waitUntil,
+  });
   await task;
+  assert.equal(shown[0][0], "Football");
+  assert.equal(shown[0][1].body, "Practice moved to the gym at 4");
   assert.equal(shown[0][1].data.url, "/posts/142");
   callbacks.notificationclick({
     notification: { close: () => {}, data: shown[0][1].data },
@@ -49,4 +56,21 @@ test("worker ignores unsafe paths and malformed push data", () => {
   callbacks.push({ data: { json: () => { throw new Error(); } }, waitUntil });
   assert.equal(shown.length, 0);
   assert.equal(opened.length, 0);
+});
+
+test("worker activates the new display and handles older alerts and the admin test", async () => {
+  const { callbacks, shown, installs } = worker();
+  let task;
+  const waitUntil = (promise) => { task = promise; };
+  callbacks.install({ waitUntil });
+  await task;
+  assert.equal(installs(), 1);
+  callbacks.push({ data: { json: () => ({ title: "Older alert", url: "/posts/12" }) }, waitUntil });
+  await task;
+  assert.equal(shown[0][0], "NoticeDeck");
+  assert.equal(shown[0][1].body, "Older alert");
+  callbacks.push({ data: { json: () => ({ title: "NoticeDeck test", url: "/" }) }, waitUntil });
+  await task;
+  assert.equal(shown[1][0], "NoticeDeck test");
+  assert.equal(shown[1][1].body, "This device can receive NoticeDeck alerts.");
 });

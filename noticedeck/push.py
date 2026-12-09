@@ -240,7 +240,8 @@ def deliver_notice(path: Path, post_id: int) -> None:
         with connection(path) as db:
             config = db.execute("SELECT * FROM push_settings WHERE id=1 AND enabled=1").fetchone()
             client = db.execute(
-                "SELECT c.*,p.title AS alert_text FROM push_clients c JOIN push_decks s ON c.owner_digest=s.owner_digest "
+                "SELECT c.*,p.title AS alert_text,d.name AS deck_name "
+                "FROM push_clients c JOIN push_decks s ON c.owner_digest=s.owner_digest "
                 "JOIN posts p ON p.deck_id=s.deck_id JOIN decks d ON d.id=p.deck_id "
                 "WHERE p.id=? AND c.owner_digest=? AND d.archived=0 AND d.password_hash IS NULL",
                 (post_id, digest),
@@ -248,4 +249,10 @@ def deliver_notice(path: Path, post_id: int) -> None:
         if config is None:
             return
         if client is not None:
-            _send(path, client, config, {"title": client["alert_text"], "url": f"/posts/{post_id}"})
+            # Keep title as the short text for older workers still installed on a reader's device.
+            _send(
+                path,
+                client,
+                config,
+                {"title": client["alert_text"], "deck": client["deck_name"], "url": f"/posts/{post_id}"},
+            )
