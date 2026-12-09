@@ -58,7 +58,12 @@
         </div>
       </div>
       <details class="deck-settings"{% if card.slug in (renaming_deck, deleting_deck, protecting_deck, configuring_rss_deck) %} open{% endif %}>
-        <summary class="deck-action deck-action-muted deck-row-settings" aria-label="Settings for {{ card.name }}">Settings</summary>
+        <summary class="deck-row-settings" aria-label="Settings for {{ card.name }}" title="Settings for {{ card.name }}">
+          <svg aria-hidden="true" focusable="false" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 3h4l.6 2.1 1.7 1 2.1-.6 2 3.5-1.6 1.5v2l1.6 1.5-2 3.5-2.1-.6-1.7 1-.6 2.1h-4l-.6-2.1-1.7-1-2.1.6-2-3.5 1.6-1.5v-2L3.6 9l2-3.5 2.1.6 1.7-1L10 3Z"/>
+            <circle cx="12" cy="11.5" r="3"/>
+          </svg>
+        </summary>
         {% include "_deck_settings.html" %}
       </details>
     </article>
