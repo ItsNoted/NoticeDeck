@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block layout_class %}admin-shell{% if admin_compact|default(false) %} admin-shell-compact{% endif %}{% endblock %}
+{% block head_assets %}
+  <link rel="stylesheet" href="/static/admin-shell.css">
+  {% block admin_assets %}{% endblock %}
+{% endblock %}
+{% block content %}
+  {% include "_admin_tabs.html" %}
+  <div class="admin-content">
+    {% block admin_content %}{% endblock %}
+  </div>
+{% endblock %}

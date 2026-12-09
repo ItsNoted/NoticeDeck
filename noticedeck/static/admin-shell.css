@@ -1,0 +1,59 @@
+.admin-content { min-width: 0; }
+.admin-shell-compact { max-width: 460px; }
+.admin-nav-icon, .admin-nav-caption { display: none; }
+
+@media (min-width: 900px) {
+  body:has(.admin-shell) { --content-width: 1250px; }
+  .admin-shell {
+    display: grid;
+    grid-template-columns: minmax(10.5rem, 13.25rem) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(1.5rem, 4vw, 3.4rem);
+    max-width: none;
+    min-height: min(69vh, 46rem);
+    padding-top: clamp(2rem, 4vw, 3.2rem);
+  }
+  .admin-shell-compact .admin-content { max-width: 660px; }
+  .admin-shell .admin-tabs {
+    position: sticky;
+    top: 1rem;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: .3rem;
+    margin: 0;
+    padding: .9rem .65rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel-soft);
+  }
+  .admin-nav-caption {
+    display: block;
+    padding-inline: .65rem;
+    margin: .15rem 0 .5rem;
+    color: var(--muted);
+    font-size: .68rem;
+    font-weight: 720;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .admin-shell .admin-tabs a {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    min-height: 44px;
+    padding: .5rem .65rem;
+    border: 1px solid transparent;
+    font-size: .89rem;
+  }
+  .admin-shell .admin-tabs a:hover { background: var(--panel); }
+  .admin-shell .admin-tabs a[aria-current="page"] {
+    color: var(--text);
+    background: var(--panel);
+    border-color: var(--line);
+    box-shadow: inset 2px 0 var(--accent);
+  }
+  .admin-nav-icon { display: block; flex: none; }
+  .admin-shell .admin-tabs a[aria-current="page"] .admin-nav-icon { color: var(--accent); }
+  .admin-shell .deck-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+}

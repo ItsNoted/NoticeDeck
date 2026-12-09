@@ -1069,7 +1069,11 @@ def main():
     assert 'href="../../demo/admin/notices/"' in sample_admin
     assert "Edit or delete" not in sample_admin and 'id="published"' not in sample_admin
     sample_notices = (OUTPUT / "demo/admin/notices/index.html").read_text()
-    assert 'aria-current="page">Notices</a>' in sample_notices
+    assert re.search(
+        r'aria-current="page">\s*<svg.+?</svg>\s*<span>Notices</span>', sample_notices, re.DOTALL
+    )
+    assert 'class="page-shell admin-shell' in sample_notices
+    assert 'class="page-shell admin-shell' not in index.read_text()
     assert "Edit or delete" in sample_notices and 'id="published"' in sample_notices
     sample_composer = (OUTPUT / "demo/admin/decks/general/index.html").read_text()
     assert 'id="published"' not in sample_composer
