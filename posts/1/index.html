@@ -2,20 +2,21 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <meta name="description" content="Read the latest announcements on NoticeDeck. No account needed.">
-  <title>{% block title %}NoticeDeck{% endblock %}</title>
-  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-  <script src="/static/theme.js"></script>
-  <link rel="stylesheet" href="/static/site.css">
-  <script src="/static/relative-time.js" defer></script>
+  <title>Saturday’s trail cleanup starts at 10 · NoticeDeck</title>
+  <link rel="icon" href="../../static/icon.svg" type="image/svg+xml">
+  <script src="../../static/theme.js"></script>
+  <link rel="stylesheet" href="../../static/site.css">
+  <script src="../../static/relative-time.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#content">Skip to content</a>
   <header class="masthead">
     <div class="masthead-inner">
-      <a class="brand" href="/" aria-label="NoticeDeck home">
+      <a class="brand" href="../../" aria-label="NoticeDeck home">
         <svg class="brand-mark" width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
           <rect width="30" height="30" rx="8" fill="currentColor"/>
           <path d="M8.5 10h13m-13 5h9m-9 5h5" stroke="var(--mark-ink)" stroke-width="2" stroke-linecap="round" fill="none"/>
@@ -24,7 +25,7 @@
         <span>NoticeDeck</span>
       </a>
       <div class="header-controls">
-        {% block header_actions %}{% endblock %}
+        
         <button class="theme-button" id="theme-toggle" type="button" hidden>
           <svg class="theme-moon" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.7 14.1A8.8 8.8 0 0 1 9.9 3.3a8.8 8.8 0 1 0 10.8 10.8Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <svg class="theme-sun" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2m14.4 0h2M5.5 5.5l1.4 1.4m10.2 10.2 1.4 1.4m0-13-1.4 1.4M6.9 17.1l-1.4 1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -32,12 +33,29 @@
       </div>
     </div>
   </header>
-  <main class="page-shell {% block layout_class %}{% endblock %}" id="content">
-    {% block content %}{% endblock %}
+  <main class="page-shell " id="content">
+    
+  <a class="back-link" href="../../">← All updates</a>
+  <article class="notice notice-pinned notice-standalone">
+  <div class="notice-header">
+    <span class="notice-type">
+      
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 4 5 5-2.5 1-.8 5.5-1.4 1.4-3.9-3.9-5.6 5.6-1.4-1.4 5.6-5.6-3.9-3.9 1.4-1.4 5.5-.8L15 4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      Pinned
+      
+    </span>
+    <time class="notice-time" datetime="2026-12-09T19:02:30.752760Z" data-preview-age="24" title="2026-12-09T19:02:30.752760Z" data-relative-time>24 seconds ago</time>
+  </div>
+  
+  <h1>Saturday’s trail cleanup starts at 10</h1>
+  
+  <p class="notice-body">The ground is still wet, so we’re starting an hour later. Meet at the north trailhead and bring gloves if you have them. We’ll have spare bags and grabbers at the check-in table.</p>
+</article>
+
   </main>
   <footer class="site-footer">
     <span>NoticeDeck</span>
-    {% block footer_actions %}<a href="/admin">Admin</a>{% endblock %}
+    <span>Design preview · Sample notices</span>
   </footer>
 </body>
 </html>

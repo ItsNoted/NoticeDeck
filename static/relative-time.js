@@ -2,7 +2,12 @@
   "use strict";
 
   const entries = [...document.querySelectorAll("time[data-relative-time]")]
-    .map((element) => ({ element, date: new Date(element.dateTime) }))
+    .map((element) => {
+      const age = Number(element.dataset.previewAge);
+      const date = Number.isFinite(age) ? new Date(Date.now() - age * 1000) : new Date(element.dateTime);
+      element.dateTime = date.toISOString();
+      return { element, date };
+    })
     .filter(({ date }) => Number.isFinite(date.getTime()));
   if (!entries.length) return;
 
