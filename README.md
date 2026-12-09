@@ -51,7 +51,7 @@ Keep secure session cookies enabled on a networked installation. Use an **HTTPS*
 
 ### Decks
 
-The public board starts with **General**. Add a deck from the admin grid for any group that needs its own feed. Use **New notice** to publish. Right on the **Decks** tab, select **Edit** next to the latest notice, or choose **Manage notices** to edit or delete an older one. When you have more than one deck, visitors can switch between feeds without signing in.
+The public board starts with **General**. Add a deck from the admin grid for any group that needs its own feed. In the **Notices** tab, choose a deck. Use **New notice** to publish or **Edit or delete** beside a published notice. When you have more than one deck, visitors can switch between feeds without signing in.
 
 Renaming a deck updates its URL slug. Older deck links redirect, and the deck keeps its notification channel ID. You can rename the default deck, but you can’t delete it. If you delete another deck, its notices move to the default deck and keep their original links.
 

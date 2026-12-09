@@ -37,20 +37,14 @@
       </div>
       {% if card.description %}<p class="deck-card-description">{{ card.description }}</p>{% endif %}
       <div class="deck-card-latest">
-        {% set has_visible_latest = card.latest_post and not (design_preview|default(false) and card.is_protected) %}
-        <div class="deck-card-notices">
-          <span>{{ 'Latest notice' if has_visible_latest else 'No notices yet' }}</span>
-          <a class="deck-manage" href="{{ card.manage_url|default('/admin?deck=' ~ card.slug) }}#published" aria-label="Manage notices for {{ card.name }}">Manage notices</a>
-        </div>
-        {% if has_visible_latest %}
-        <div class="deck-card-latest-row">
-          <a href="/posts/{{ card.latest_post.id }}">{{ card.latest_post.title }}</a>
-          <a class="deck-action deck-edit-latest" href="/admin/decks/{{ card.slug }}/posts/{{ card.latest_post.id }}/edit" aria-label="Edit or delete latest notice in {{ card.name }}">Edit</a>
-        </div>
+        {% if card.latest_post and not (design_preview|default(false) and card.is_protected) %}
+        <span>Latest notice</span>
+        <a href="/posts/{{ card.latest_post.id }}">{{ card.latest_post.title }}</a>
+        {% else %}
+        <span>No notices yet</span>
         {% endif %}
       </div>
-      <div class="deck-card-actions deck-actions-stable">
-        <a class="deck-action deck-new-notice" href="{{ card.composer_url|default('/admin/decks/' ~ card.slug) }}" aria-label="New notice for {{ card.name }}">New notice</a>
+      <div class="deck-card-actions">
         <details class="deck-settings"{% if card.slug in (renaming_deck, deleting_deck, protecting_deck, configuring_rss_deck) %} open{% endif %}>
           <summary class="deck-action deck-action-muted" aria-label="Settings for {{ card.name }}">Settings</summary>
           {% include "_deck_settings.html" %}
@@ -72,6 +66,5 @@
     </form>
   </details>
   {% endif %}
-  {% include "_published_notices.html" %}
 {% endblock %}
 {% block footer_actions %}<a href="/">Public feed</a>{% endblock %}

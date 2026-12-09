@@ -9,8 +9,8 @@
   {% endif %}
 {% endblock %}
 {% block content %}
-  {% set active_admin_tab = "decks" %}{% include "_admin_tabs.html" %}
-  <a class="back-link" href="{{ dashboard_url|default('/admin') }}">← All decks</a>
+  {% set active_admin_tab = "notices" %}{% include "_admin_tabs.html" %}
+  <a class="back-link" href="{{ published_url }}">← Notices</a>
   <section class="form-panel">
     <h1>New notice</h1>
     <div class="posting-target"><span>Posting to</span> <strong>{{ deck.name }}</strong></div>
