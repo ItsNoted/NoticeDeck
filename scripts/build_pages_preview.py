@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader, select_autoescape
 
+from noticedeck.flyers import render_flyer
 from noticedeck.rss import render_rss
 
 PROJECT = Path(__file__).resolve().parents[1]
@@ -52,7 +53,7 @@ SAMPLES = (
     ),
     (
         5,
-        "board-games",
+        "game-club",
         "Friday game night is in Room 214",
         "Doors open at 6:30. There’s a beginner table, and you don’t need to bring a game.",
         False,
@@ -68,7 +69,7 @@ SAMPLES = (
     ),
     (
         7,
-        "board-games",
+        "game-club",
         "Two seats opened up for Saturday’s tournament",
         "Sign up at the front desk by Friday at noon. First-timers are welcome.",
         False,
@@ -85,13 +86,170 @@ SAMPLES = (
 )
 
 
-def make_fixture():
-    specs = (
-        ("General", "general", "Campus events and shared club updates."),
-        ("Board Games", "board-games", "Game nights, open seats, and tournaments."),
-        ("Film Club", "film-club", "Screenings and student film projects."),
-        ("Club Officers", "club-officers", ""),
-    )
+NEIGHBORHOOD_PATH = "examples/neighborhood"
+NEIGHBORHOOD_SAMPLES = (
+    (
+        1,
+        "neighborhood",
+        "Saturday cleanup starts at 10",
+        "Meet at the park shelter. We’ll have bags and gloves. An hour of help is plenty.",
+        True,
+        75,
+    ),
+    (
+        2,
+        "neighborhood",
+        "Garden watering sign-up is open",
+        "Pick a week on the clipboard by the garden gate. The hose is in the tool shed.",
+        False,
+        1800,
+    ),
+    (
+        3,
+        "neighborhood",
+        "December meeting moved to the library",
+        "Same time, 7 p.m. on Tuesday. Use the side entrance and look for the Oak Room.",
+        False,
+        10800,
+    ),
+    (
+        4,
+        "neighborhood",
+        "Lost mittens are at the park shelter",
+        "A pair of blue kids’ mittens was left by the swings. They’re on the shelter noticeboard.",
+        False,
+        172800,
+    ),
+)
+
+
+ATHLETICS_PATH = "examples/athletics"
+ATHLETICS_SAMPLES = (
+    (
+        1,
+        "general",
+        "Saturday games use the east entrance",
+        "The main entrance is closed for maintenance. The east gate opens 30 minutes before play.",
+        True,
+        90,
+    ),
+    (
+        2,
+        "general",
+        "Fall sports photos are ready to pick up",
+        "Check in with the athletics office after school this week if you ordered a print.",
+        False,
+        4100,
+    ),
+    (
+        3,
+        "football",
+        "Friday kickoff moved to 6:30",
+        "Kickoff is a half hour earlier than planned. Gates open at 5:45.",
+        True,
+        650,
+    ),
+    (
+        4,
+        "football",
+        "Team bus leaves at 4:15 on Thursday",
+        "Meet by the west lot by 4. Bring your equipment and a refillable water bottle.",
+        False,
+        7500,
+    ),
+    (
+        5,
+        "volleyball",
+        "Volleyball practice moves indoors today",
+        "Meet in the main gym at 4 instead of the outdoor courts. Bring indoor shoes.",
+        True,
+        340,
+    ),
+    (
+        6,
+        "volleyball",
+        "JV match starts after the varsity game",
+        "Warmups start as soon as the court clears. Plan to arrive by 5:30.",
+        False,
+        86000,
+    ),
+)
+
+
+VOLUNTEERS_PATH = "examples/volunteers"
+VOLUNTEERS_SAMPLES = (
+    (
+        1,
+        "general",
+        "Food drive starts Saturday at 9",
+        "Meet at the library loading bay. We’ll sort donations before the doors open at 10.",
+        True,
+        350,
+    ),
+    (
+        2,
+        "shifts",
+        "Saturday sorting shift moved to noon",
+        "The morning crew can keep its original time. This only affects the afternoon shift.",
+        True,
+        1100,
+    ),
+    (
+        3,
+        "shifts",
+        "Two spots open on the Sunday pickup crew",
+        "Meet at the usual loading bay at 2. Let the shift lead know if you can help.",
+        False,
+        86000,
+    ),
+)
+
+
+# Fictional organizations and original marks, used only by the static demo.
+DEMO_BRANDS = {
+    "campus": (
+        "Cedar Vale College",
+        "#123438",
+        "#9df0df",
+        '<path d="m4 10 8-4 8 4-8 4-8-4Zm3 2v4c2.7 2 7.3 2 10 0v-4m3-2v5"/>',
+    ),
+    "neighborhood": (
+        "Maple Ridge HOA",
+        "#402c18",
+        "#ffcf83",
+        '<path d="m3 11 6-5 6 5m-10-1v8h8v-8m-5 8v-4h2v4m5-8 2.5-2 3.5 3m-2-1v8h-3"/>',
+    ),
+    "athletics": (
+        "Eastmark High Ravens",
+        "#33244c",
+        "#e0c5ff",
+        (
+            '<path d="M7 17c2-1 2.4-2.7 2.5-4.5C9.7 9.8 11.3 8 14 8c1.5 0 2.5.7 3 1.8l2 1.7-3 .7c-.8 2.6-2.8 4.8-6 4.8Z"/>'
+            '<circle cx="14.8" cy="10.4" r=".65" fill="currentColor" stroke="none"/>'
+        ),
+    ),
+    "volunteers": (
+        "Riverbend Volunteers",
+        "#402837",
+        "#ffbbd9",
+        '<path d="M12 20 4.7 12.7A4 4 0 0 1 10.4 7l1.6 1.6L13.6 7a4 4 0 0 1 5.7 5.7L12 20Z"/>',
+    ),
+}
+
+
+def brand_icon(key):
+    return f"/static/demo-brands/{key}.svg"
+
+
+CAMPUS_DECKS = (
+    ("General", "general", "Campus events and shared club updates."),
+    ("Game Club", "game-club", "Game nights, open seats, and campus tournaments."),
+    ("Film Club", "film-club", "Screenings and student film projects."),
+    ("Club Officers", "club-officers", ""),
+)
+
+
+def make_fixture(specs=CAMPUS_DECKS, samples=SAMPLES):
     decks = [
         {
             "id": i,
@@ -111,7 +269,7 @@ def make_fixture():
     now = datetime(2026, 12, 9, tzinfo=UTC)
     posts = []
     ages = {}
-    for key, slug, title, body, pinned, seconds in SAMPLES:
+    for key, slug, title, body, pinned, seconds in samples:
         date = (now - timedelta(seconds=seconds)).isoformat().replace("+00:00", "Z")
         deck = by_slug[slug]
         if deck["is_protected"]:
@@ -144,10 +302,18 @@ def preview_environment():
         '<meta name="viewport"',
         '<meta name="robots" content="noindex, nofollow">\n  <meta name="viewport"',
     )
+    base = base.replace(
+        'href="/static/icon.svg"',
+        'href="{{ team_logo_url|default("/static/icon.svg", true) }}"',
+    )
     # This footer addition only exists on the design review site.
     base, count = re.subn(
         r"{% block footer_actions %}.*?{% endblock %}",
-        '<span><a href="/admin">Admin preview</a> · Sample notices</span>',
+        "{% if example_demo|default(false) %}"
+        '<span><a href="/demo/">Demo boards</a> · Sample notices</span>'
+        "{% elif not gallery_demo|default(false) %}"
+        '<span><a href="/demo/">Demo boards</a> · <a href="/admin">Admin preview</a> · Sample notices</span>'
+        "{% endif %}",
         base,
         count=1,
         flags=re.DOTALL,
@@ -165,11 +331,15 @@ def preview_environment():
     )
 
 
-def relative_links(html, prefix, ages):
+def relative_links(html, prefix, ages, board_path=""):
     def link(match):
         path = match[1]
         if path == "":
-            return f'href="{prefix}"'
+            return f'href="{prefix}{board_path + "/" if board_path else ""}"'
+        if board_path and (
+            path in {"rss.xml", "notifications"} or path.startswith(("posts/", "decks/"))
+        ):
+            path = f"{board_path}/{path}"
         if path == "admin" or path.startswith("admin/decks/"):
             path = "demo/" + path
         if not path.startswith("static/") and not path.endswith(".xml"):
@@ -202,10 +372,14 @@ class PreviewHTML(HTMLParser):
 
 def validate(path):
     doc = path.read_text()
-    assert 'class="brand-mark"' in doc and "Powered by NoticeDeck" in doc, path
-    assert "static/icon.svg" in doc and "preview-team.svg" not in doc, path
+    assert "Powered by NoticeDeck" in doc, path
+    assert ('class="brand-mark"' in doc and "static/icon.svg" in doc) or (
+        'class="brand-logo"' in doc and "static/demo-brands/" in doc
+    ), path
+    assert "preview-team.svg" not in doc, path
     assert 'name="robots" content="noindex, nofollow"' in doc, path
     assert 'data-theme="dark"' in doc and 'id="theme-toggle"' in doc, path
+    assert not any(marker in doc for marker in ("visit-marker", "data-visit-", "data-preview-cutoff"))
     parser = PreviewHTML()
     parser.feed(doc)
     for link in parser.paths:
@@ -220,22 +394,27 @@ def validate(path):
 
 def main():
     decks, posts, ages = make_fixture()
+    for deck in decks:
+        for file_type in ("pdf", "png"):
+            deck[f"flyer_{file_type}_url"] = f"/static/flyers/{deck['slug']}.{file_type}"
     general = decks[0]
     env = preview_environment()
     common = {
         "design_preview": True,
         "demo_mode": True,
         "site_name": "NoticeDeck",
+        "team_name": DEMO_BRANDS["campus"][0],
+        "team_logo_url": brand_icon("campus"),
         "decks": decks,
         "default_deck": general,
     }
 
-    def render(name, output, **context):
+    def render(name, output, *, board_path="", sample_ages=ages, **context):
         path = OUTPUT / output / "index.html"
         path.parent.mkdir(parents=True, exist_ok=True)
         prefix = "../" * len(Path(output).parts) or "./"
-        html = env.get_template(name + ".html").render(**common, **context)
-        path.write_text(relative_links(html, prefix, ages))
+        html = env.get_template(name + ".html").render(**(common | context))
+        path.write_text(relative_links(html, prefix, sample_ages, board_path))
         return path
 
     def render_deck(deck, path):
@@ -249,6 +428,15 @@ def main():
 
     def copy_assets():
         copytree(SOURCE / "static", OUTPUT / "static", dirs_exist_ok=True)
+        for key, (_, background, ink, mark) in DEMO_BRANDS.items():
+            icon = OUTPUT / brand_icon(key).lstrip("/")
+            icon.parent.mkdir(parents=True, exist_ok=True)
+            icon.write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+                f'<rect width="24" height="24" rx="6" fill="{background}"/>'
+                f'<g color="{ink}" fill="none" stroke="{ink}" stroke-width="1.6" '
+                f'stroke-linecap="round" stroke-linejoin="round">{mark}</g></svg>'
+            )
         path = OUTPUT / "static/relative-time.js"
         text = path.read_text()
         hook = ".map((element) => ({ element, date: new Date(element.dateTime) }))"
@@ -268,6 +456,13 @@ def main():
     index = render_deck(general, "")
     pages = [
         index,
+        render(
+            "demo_gallery",
+            "demo",
+            gallery_demo=True,
+            team_name="NoticeDeck",
+            team_logo_url=None,
+        ),
         render("notifications", "notifications"),
         render("admin", "demo/admin", renaming_deck=None, deleting_deck=None, error=None),
     ]
@@ -309,7 +504,106 @@ def main():
             )
         )
 
+    def render_example(board_path, brand, specs, samples):
+        example_decks, example_posts, example_ages = make_fixture(specs, samples)
+        default_deck = example_decks[0]
+        example_context = {
+            "board_path": board_path,
+            "sample_ages": example_ages,
+            "team_name": DEMO_BRANDS[brand][0],
+            "team_logo_url": brand_icon(brand),
+            "example_demo": True,
+            "decks": example_decks,
+            "default_deck": default_deck,
+        }
+        pages.append(render("notifications", f"{board_path}/notifications", **example_context))
+        for deck in example_decks:
+            route = board_path if deck["is_default"] else f"{board_path}/decks/{deck['slug']}"
+            deck_posts = [post for post in example_posts if post["deck_id"] == deck["id"]]
+            page = render(
+                "feed", route, deck=deck, active_deck=deck, posts=deck_posts, **example_context
+            )
+            pages.append(page)
+            for post in deck_posts:
+                pages.append(
+                    render(
+                        "post",
+                        f"{board_path}/posts/{post['id']}",
+                        post=post,
+                        deck=deck,
+                        active_deck=deck,
+                        **example_context,
+                    )
+                )
+            deck_url = f"{PAGES}{route}/"
+            (page.parent / "rss.xml").write_bytes(
+                render_rss(
+                    deck
+                    | {"description": f"Fictional NoticeDeck demo notices. {deck['description']}"},
+                    deck_posts,
+                    feed_url=f"{deck_url}rss.xml",
+                    deck_url=deck_url,
+                    item_url=lambda pid: f"{PAGES}{board_path}/posts/{pid}/",
+                )
+            )
+
+    render_example(
+        NEIGHBORHOOD_PATH,
+        "neighborhood",
+        (("Neighborhood Association", "neighborhood", "Notices from the neighborhood."),),
+        NEIGHBORHOOD_SAMPLES,
+    )
+    render_example(
+        ATHLETICS_PATH,
+        "athletics",
+        (
+            ("General", "general", "General updates for student athletes and families."),
+            ("Football", "football", "Football team announcements."),
+            ("Volleyball", "volleyball", "Volleyball team announcements."),
+        ),
+        ATHLETICS_SAMPLES,
+    )
+
+    render_example(
+        VOLUNTEERS_PATH,
+        "volunteers",
+        (
+            ("General", "general", "Community events and volunteer reminders."),
+            ("Shift Updates", "shifts", "Schedule changes and open volunteer shifts."),
+        ),
+        VOLUNTEERS_SAMPLES,
+    )
+
     copy_assets()
+    for deck in decks:
+        route = "" if deck["is_default"] else f"decks/{deck['slug']}/"
+        for file_type, magic in (("pdf", b"%PDF-"), ("png", b"\x89PNG\r\n\x1a\n")):
+            path = OUTPUT / deck[f"flyer_{file_type}_url"].lstrip("/")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            data = render_flyer(
+                name=deck["name"],
+                url=PAGES + route,
+                protected=deck["is_protected"],
+                file_type=file_type,
+            )
+            assert data.startswith(magic), path
+            path.write_bytes(data)
+    # Keep earlier sample flyers and RSS subscriptions useful after the Game Club rename.
+    old = OUTPUT / "decks/board-games"
+    old.mkdir(parents=True, exist_ok=True)
+    (old / "index.html").write_text(
+        '<!doctype html><html lang="en"><meta charset="utf-8">'
+        '<meta name="robots" content="noindex, nofollow">'
+        '<meta http-equiv="refresh" content="0; url=../game-club/">'
+        "<title>Game Club · NoticeDeck</title>"
+        '<p><a href="../game-club/">Continue to Game Club</a></p></html>'
+    )
+    (old / "rss.xml").write_bytes((OUTPUT / "decks/game-club/rss.xml").read_bytes())
+    for file_type in ("pdf", "png"):
+        folder = OUTPUT / "static/flyers"
+        (folder / f"board-games.{file_type}").write_bytes(
+            (folder / f"game-club.{file_type}").read_bytes()
+        )
     (OUTPUT / ".nojekyll").write_text("\n")
     for path in pages:
         validate(path)
@@ -319,7 +613,41 @@ def main():
     assert "For demonstration only." in locked.read_text()
     assert not (locked.parent / "rss.xml").exists()
     assert "For demonstration only." in index.read_text()
-    assert "data-visit-" not in index.read_text()
+    neighborhood_html = (OUTPUT / NEIGHBORHOOD_PATH / "index.html").read_text()
+    assert "Saturday cleanup starts at 10" in neighborhood_html
+    assert "Club fair" not in neighborhood_html and "Game Club" not in neighborhood_html
+    assert 'href="../../examples/neighborhood/posts/1/"' in neighborhood_html
+    assert 'href="../../examples/neighborhood/rss.xml"' in neighborhood_html
+    gallery = (OUTPUT / "demo/index.html").read_text()
+    assert all(
+        f'href="{link}"' in gallery
+        for link in (
+            "../",
+            "../examples/neighborhood/",
+            "../examples/athletics/",
+            "../examples/volunteers/",
+        )
+    )
+    football = (OUTPUT / ATHLETICS_PATH / "decks/football/index.html").read_text()
+    volleyball = (OUTPUT / ATHLETICS_PATH / "decks/volleyball/index.html").read_text()
+    assert (
+        "Friday kickoff moved to 6:30" in football and "Volleyball practice moves" not in football
+    )
+    assert (
+        "Volleyball practice moves indoors today" in volleyball
+        and "Friday kickoff moved" not in volleyball
+    )
+    for route, brand in (
+        ("", "campus"),
+        (NEIGHBORHOOD_PATH, "neighborhood"),
+        (ATHLETICS_PATH, "athletics"),
+        (VOLUNTEERS_PATH, "volunteers"),
+    ):
+        sample = (OUTPUT / route / "index.html").read_text()
+        assert f">{DEMO_BRANDS[brand][0]}</span>" in sample, (route, brand)
+        assert sample.count(brand_icon(brand).lstrip("/")) == 2, (route, brand)
+    shifts = (OUTPUT / VOLUNTEERS_PATH / "decks/shifts/index.html").read_text()
+    assert "Saturday sorting shift moved to noon" in shifts and "Food drive starts" not in shifts
     print(f"Validated {len(pages)} static preview pages.")
 
 

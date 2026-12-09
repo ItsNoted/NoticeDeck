@@ -1,8 +1,12 @@
 # NoticeDeck
 
-A public bulletin board for teams and communities. Readers can open the page and see the latest notices without an account. Only people who publish need to sign in.
+**Get the update. Skip the group chat.**
 
-[Try the read-only demo](https://itsnoted.github.io/NoticeDeck/) · [Preview the admin grid](https://itsnoted.github.io/NoticeDeck/demo/admin/)
+![NoticeDeck’s General feed in dark mode, showing campus club announcements](docs/notice-deck-general.png)
+
+NoticeDeck is a notice feed for teams and communities. Share a link or QR code so people can read announcements without joining a chat or creating an account. Only people who publish need to sign in.
+
+[Explore the demo examples](https://itsnoted.github.io/NoticeDeck/demo/) · [Preview the admin grid](https://itsnoted.github.io/NoticeDeck/demo/admin/)
 
 ## Features
 
@@ -15,6 +19,7 @@ A public bulletin board for teams and communities. Readers can open the page and
 - Manage decks from a grid that shows each deck’s notice count and latest post.
 - Publish or pin a notice to a specific deck with the destination shown in the composer.
 - Turn RSS on or off per deck, or add a shared password. Decks are public by default.
+- Download a printable PDF or PNG flyer with a QR code for any deck.
 - Set a team name and logo. First sign-in requires a one-time setup code and a new password.
 
 **Not available yet:** Real push notifications and subscriptions. The demo shows the opt-in design without asking for permission.
@@ -49,6 +54,12 @@ Keep secure session cookies enabled on a networked installation. Use an **HTTPS*
 The public board starts with **General**. Add a deck from the admin grid for any group that needs its own feed. Use the **New notice** link on that deck’s card to publish to it. When you have more than one deck, visitors can switch between feeds without signing in.
 
 Renaming a deck updates its URL slug. Older deck links redirect, and the deck keeps its notification channel ID. You can rename the default deck, but you can’t delete it. If you delete another deck, its notices move to the default deck and keep their original links.
+
+### QR flyers
+
+Open **Settings** on a deck card to download its flyer as a PDF for printing or a PNG for sharing. The QR code contains only the deck link. If the deck is protected, share the password separately.
+
+By default, flyers use the NoticeDeck address open in the browser. If you sign in through a private address but people should use a different URL, set `NOTICEDECK_PUBLIC_URL` to the public HTTPS address before making flyers. Scan a test print to make sure it opens the right deck.
 
 ### Deck RSS
 

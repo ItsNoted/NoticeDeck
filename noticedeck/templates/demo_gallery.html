@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Demo boards · NoticeDeck{% endblock %}
+{% block head_assets %}<link rel="stylesheet" href="/static/demo-gallery.css">{% endblock %}
+{% block footer_actions %}{% endblock %}
+{% block content %}
+  <div class="gallery-heading">
+    <p class="gallery-eyebrow">NoticeDeck / Live preview</p>
+    <h1>Pick a board to explore</h1>
+    <p>Choose a demo to see what your group’s notice board could look like.</p>
+  </div>
+  <h2 class="gallery-grid-title" id="example-boards">Example boards <span>Read-only</span></h2>
+  <ul class="gallery-grid" aria-labelledby="example-boards">
+    <li>
+      <a class="gallery-card gallery-campus" href="/">
+        <span class="gallery-card-top">
+          <span class="gallery-symbol">
+            <img src="/static/demo-brands/campus.svg" width="42" height="42" alt="">
+          </span>
+          <span class="gallery-arrow" aria-hidden="true">→</span>
+        </span>
+        <span class="gallery-category">Campus clubs</span>
+        <h3>Cedar Vale College</h3>
+        <p>Campus announcements and club updates.</p>
+        <span class="gallery-decks">General · Game Club · Film Club</span>
+      </a>
+    </li>
+    <li>
+      <a class="gallery-card gallery-neighborhood" href="/examples/neighborhood/">
+        <span class="gallery-card-top">
+          <span class="gallery-symbol">
+            <img src="/static/demo-brands/neighborhood.svg" width="42" height="42" alt="">
+          </span>
+          <span class="gallery-arrow" aria-hidden="true">→</span>
+        </span>
+        <span class="gallery-category">Neighborhood board</span>
+        <h3>Maple Ridge HOA</h3>
+        <p>Meeting reminders and news from a fictional neighborhood association.</p>
+        <span class="gallery-decks">One public board</span>
+      </a>
+    </li>
+    <li>
+      <a class="gallery-card gallery-athletics" href="/examples/athletics/">
+        <span class="gallery-card-top">
+          <span class="gallery-symbol">
+            <img src="/static/demo-brands/athletics.svg" width="42" height="42" alt="">
+          </span>
+          <span class="gallery-arrow" aria-hidden="true">→</span>
+        </span>
+        <span class="gallery-category">High school athletics</span>
+        <h3>Eastmark High Ravens</h3>
+        <p>Check kickoff changes and team announcements.</p>
+        <span class="gallery-decks">Football · Volleyball</span>
+      </a>
+    </li>
+    <li>
+      <a class="gallery-card gallery-volunteers" href="/examples/volunteers/">
+        <span class="gallery-card-top">
+          <span class="gallery-symbol">
+            <img src="/static/demo-brands/volunteers.svg" width="42" height="42" alt="">
+          </span>
+          <span class="gallery-arrow" aria-hidden="true">→</span>
+        </span>
+        <span class="gallery-category">Volunteer crew</span>
+        <h3>Riverbend Volunteers</h3>
+        <p>Find out when a shift moves or where to meet for a food drive.</p>
+        <span class="gallery-decks">General · Shift Updates</span>
+      </a>
+    </li>
+  </ul>
+{% endblock %}

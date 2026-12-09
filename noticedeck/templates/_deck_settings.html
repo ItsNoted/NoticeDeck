@@ -30,6 +30,28 @@
     </form>
     {% endif %}
   </section>
+  <section class="deck-setting" aria-labelledby="flyer-{{ card.slug }}">
+    <h3 id="flyer-{{ card.slug }}">Printable flyer</h3>
+    <p>Print or share a flyer with a QR code that opens this deck.{% if card.is_protected %} Share the deck password separately.{% endif %}</p>
+    {% if design_preview|default(false) %}
+    {% if card.flyer_pdf_url or card.flyer_png_url %}
+    <p>Download a sample for this demo deck.</p>
+    <div class="deck-flyer-actions">
+      {% if card.flyer_pdf_url %}<a class="deck-action" href="{{ card.flyer_pdf_url }}" download aria-label="Download {{ card.name }} sample flyer as PDF">Sample PDF</a>{% endif %}
+      {% if card.flyer_png_url %}<a class="deck-action" href="{{ card.flyer_png_url }}" download aria-label="Download {{ card.name }} sample flyer as PNG">Sample PNG</a>{% endif %}
+    </div>
+    {% else %}
+    <p>PDF and PNG downloads are available in the full app.</p>
+    {% endif %}
+    {% elif flyers_available|default(false) %}
+    <div class="deck-flyer-actions">
+      <a class="deck-action" href="/admin/decks/{{ card.slug }}/flyer.pdf" aria-label="Download {{ card.name }} flyer as PDF">Download PDF</a>
+      <a class="deck-action" href="/admin/decks/{{ card.slug }}/flyer.png" aria-label="Download {{ card.name }} flyer as PNG">Download PNG</a>
+    </div>
+    {% else %}
+    <p>Set a public board URL to enable downloads.</p>
+    {% endif %}
+  </section>
   {% if not design_preview|default(false) %}
   <section class="deck-setting">
     <h3>Rename deck</h3>
