@@ -37,11 +37,16 @@
       </div>
       {% if card.description %}<p class="deck-card-description">{{ card.description }}</p>{% endif %}
       <div class="deck-card-latest">
-        {% if card.latest_post and not (design_preview|default(false) and card.is_protected) %}
-        <span>Latest notice</span>
-        <a href="/posts/{{ card.latest_post.id }}">{{ card.latest_post.title }}</a>
-        {% else %}
-        <span>No notices yet</span>
+        {% set has_visible_latest = card.latest_post and not (design_preview|default(false) and card.is_protected) %}
+        <div class="deck-card-notices">
+          <span>{{ 'Latest notice' if has_visible_latest else 'No notices yet' }}</span>
+          <a class="deck-manage" href="{{ card.manage_url|default('/admin?deck=' ~ card.slug) }}#published" aria-label="Manage notices for {{ card.name }}">Manage notices</a>
+        </div>
+        {% if has_visible_latest %}
+        <div class="deck-card-latest-row">
+          <a href="/posts/{{ card.latest_post.id }}">{{ card.latest_post.title }}</a>
+          <a class="deck-action deck-edit-latest" href="/admin/decks/{{ card.slug }}/posts/{{ card.latest_post.id }}/edit" aria-label="Edit or delete latest notice in {{ card.name }}">Edit</a>
+        </div>
         {% endif %}
       </div>
       <div class="deck-card-actions deck-actions-stable">
@@ -67,5 +72,6 @@
     </form>
   </details>
   {% endif %}
+  {% include "_published_notices.html" %}
 {% endblock %}
 {% block footer_actions %}<a href="/">Public feed</a>{% endblock %}

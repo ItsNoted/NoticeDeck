@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Form, HTTPException, Request
 
 from .. import posts
-from .admin import _admin_access, _get_deck, _redirect, _require_csrf
+from .admin import _admin_access, _get_deck, _redirect, _require_csrf, published_admin_url
 from .common import render
 
 router = APIRouter(include_in_schema=False)
@@ -27,6 +27,7 @@ def _edit_form(request: Request, csrf: str, deck: dict, post: dict, error: str =
         "edit_notice.html",
         csrf=csrf,
         deck=deck,
+        published_url=published_admin_url(deck["slug"]),
         post=post,
         error=error,
         status=400 if error else 200,
@@ -71,7 +72,7 @@ def save_notice(
         )
     if not posts.update_deck_post(request.app.state.db_path, deck["id"], post_id, title, body, pin):
         raise HTTPException(status_code=404, detail="Notice not found")
-    return _redirect(f"/admin/decks/{deck['slug']}")
+    return _redirect(published_admin_url(deck["slug"]))
 
 
 @router.post(DELETE_PATH)
@@ -94,4 +95,4 @@ def delete_notice(
         )
     if not posts.delete_deck_post(request.app.state.db_path, deck["id"], post_id):
         raise HTTPException(status_code=404, detail="Notice not found")
-    return _redirect(f"/admin/decks/{deck['slug']}")
+    return _redirect(published_admin_url(deck["slug"]))

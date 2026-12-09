@@ -104,7 +104,7 @@ def test_create_and_publish_on_independent_decks(publisher):
     assert client.get("/admin/decks/team-alerts").status_code == 200
     assert _publish(client, token, "club-news", "Pinned Club", pinned="true").status_code == 303
     assert _publish(client, token, "club-news", "Newest Club").headers["Location"] == (
-        "/admin/decks/club-news"
+        "/admin?deck=club-news#published"
     )
     assert _publish(client, token, "team-alerts", "Team Test").status_code == 303
 

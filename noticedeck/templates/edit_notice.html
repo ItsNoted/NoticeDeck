@@ -3,7 +3,7 @@
 {% block layout_class %}narrow{% endblock %}
 {% block content %}
   {% set active_admin_tab = "decks" %}{% include "_admin_tabs.html" %}
-  <a class="back-link" href="/admin/decks/{{ deck.slug }}">← {{ deck.name }}</a>
+  <a class="back-link" href="{{ published_url }}">← Published in {{ deck.name }}</a>
   <section class="form-panel">
     <h1>Edit notice</h1>
     <div class="posting-target"><span>Posted in</span> <strong>{{ deck.name }}</strong></div>

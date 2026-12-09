@@ -37,7 +37,7 @@ body:has(.gallery-page) { --content-width: 1080px; }
 .gallery-hero::before {
   content: ""; position: absolute; z-index: -1; pointer-events: none;
   inset: -10% 0 0;
-  background: radial-gradient(ellipse at 79% 41%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 60%);
+  background: radial-gradient(ellipse 44% 52% at 61% 49%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 80%);
 }
 .gallery-eyebrow {
   margin: 0 0 .75rem; color: var(--accent); font-size: .75rem;

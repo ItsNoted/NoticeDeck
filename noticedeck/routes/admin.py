@@ -171,9 +171,23 @@ def _admin_access(request: Request):
     return session, None
 
 
-def _admin_grid(request: Request, csrf: str, *, status: int = 200, **context):
+def published_admin_url(deck_slug: str) -> str:
+    return f"/admin?deck={deck_slug}#published"
+
+
+def _admin_grid(
+    request: Request,
+    csrf: str,
+    *,
+    status: int = 200,
+    selected_slug: str | None = None,
+    page: int = 1,
+    **context,
+):
     decks = notices.list_decks(request.app.state.db_path, include_latest=True)
     default_deck = next(deck for deck in decks if deck["is_default"])
+    selected = _get_deck(request, selected_slug) if selected_slug else default_deck
+    published, has_more = notices.list_admin_posts(request.app.state.db_path, selected["id"], page)
     fields = {
         "error": None,
         "draft_name": "",
@@ -188,6 +202,10 @@ def _admin_grid(request: Request, csrf: str, *, status: int = 200, **context):
         status=status,
         decks=decks,
         default_deck=default_deck,
+        selected_deck=selected,
+        published_posts=published,
+        post_page=page,
+        post_has_more=has_more,
         flyers_available=True,
         csrf=csrf,
         **(fields | context),
@@ -201,22 +219,14 @@ def _get_deck(request: Request, slug: str) -> dict:
     return deck
 
 
-def _composer(
-    request: Request, csrf: str, deck: dict, *, status: int = 200, page: int = 1, **context
-):
-    path = request.app.state.db_path
+def _composer(request: Request, csrf: str, deck: dict, *, status: int = 200, **context):
     fields = {"error": None, "draft_title": "", "draft_body": "", "draft_pinned": False}
-    page_posts, has_more = notices.list_admin_posts(path, deck["id"], page)
     return render(
         request,
         "composer.html",
         status=status,
         deck=deck,
-        decks=notices.list_decks(path),
         csrf=csrf,
-        posts=page_posts,
-        post_page=page,
-        post_has_more=has_more,
         **(fields | context),
     )
 
@@ -304,12 +314,16 @@ async def update_site_settings(request: Request):
 
 
 @router.get("/admin")
-def admin(request: Request):
+def admin(
+    request: Request,
+    deck: Annotated[str | None, Query(max_length=200)] = None,
+    page: Annotated[int, Query(ge=1, le=1_000_000)] = 1,
+):
     session, redirect = _admin_access(request)
     if redirect is not None:
         return redirect
     assert session is not None
-    return _admin_grid(request, session.csrf)
+    return _admin_grid(request, session.csrf, selected_slug=deck, page=page)
 
 
 @router.post("/admin/decks")
@@ -339,7 +353,7 @@ def create_deck(
 
 
 @router.get("/admin/decks/{deck_slug}")
-def compose(request: Request, deck_slug: str, page: Annotated[int, Query(ge=1, le=1_000_000)] = 1):
+def compose(request: Request, deck_slug: str):
     session, redirect = _admin_access(request)
     if redirect is not None:
         return redirect
@@ -347,7 +361,7 @@ def compose(request: Request, deck_slug: str, page: Annotated[int, Query(ge=1, l
     deck = _get_deck(request, deck_slug)
     if deck["slug"] != deck_slug:
         return _redirect(f"/admin/decks/{deck['slug']}")
-    return _composer(request, session.csrf, deck, page=page)
+    return _composer(request, session.csrf, deck)
 
 
 @router.get("/admin/decks/{deck_slug}/flyer.{file_type}")
@@ -547,7 +561,7 @@ def publish(
         raise HTTPException(status_code=404, detail="Deck not found") from error
     if not deck["is_protected"]:
         background_tasks.add_task(deliver_notice, path, post_id)
-    return _redirect(f"/admin/decks/{deck['slug']}" if deck_slug is not None else "/admin")
+    return _redirect(published_admin_url(deck["slug"]) if deck_slug is not None else "/admin")
 
 
 @router.post("/logout")
