@@ -87,7 +87,7 @@ SAMPLES = (
 
 def make_fixture():
     specs = (
-        ("General", "general", "Updates for all of Northbank Community."),
+        ("General", "general", "Updates for everyone."),
         ("Youth Group", "youth-group", "Meetups and activities for the youth group."),
         ("Choir", "choir", "Rehearsals and announcements for the choir."),
     )
@@ -199,7 +199,8 @@ class PreviewHTML(HTMLParser):
 
 def validate(path):
     doc = path.read_text()
-    assert "Northbank Community" in doc and "Powered by NoticeDeck" in doc, path
+    assert 'class="brand-mark"' in doc and "Powered by NoticeDeck" in doc, path
+    assert "static/icon.svg" in doc and "preview-team.svg" not in doc, path
     assert 'name="robots" content="noindex, nofollow"' in doc, path
     assert 'data-theme="dark"' in doc and 'id="theme-toggle"' in doc, path
     parser = PreviewHTML()
@@ -222,8 +223,6 @@ def main():
         "design_preview": True,
         "demo_mode": True,
         "site_name": "NoticeDeck",
-        "team_name": "Northbank Community",
-        "team_logo_url": "/static/preview-team.svg",
         "decks": decks,
         "default_deck": general,
     }
@@ -247,13 +246,6 @@ def main():
 
     def copy_assets():
         copytree(SOURCE / "static", OUTPUT / "static", dirs_exist_ok=True)
-        (OUTPUT / "static/preview-team.svg").write_text(
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">'
-            '<rect width="40" height="40" rx="10" fill="#bddbc9"/>'
-            '<path d="M8 25l7-11 5 8 5-7 7 10M8 30c3.5 0 4.5-2 8-2s4.5 2 8 2 4.5-2 8-2" '
-            'stroke="#1b382f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
-            '<circle cx="27" cy="11" r="2" fill="#1b382f"/></svg>'
-        )
         path = OUTPUT / "static/relative-time.js"
         text = path.read_text()
         hook = ".map((element) => ({ element, date: new Date(element.dateTime) }))"
