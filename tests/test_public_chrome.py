@@ -30,3 +30,12 @@ def test_public_chrome_on_feed_and_notice(tmp_path):
         assert "Add to Home Screen" in guide.text
         assert "On Android" in guide.text
         assert "Push notifications aren’t available yet." in guide.text
+
+
+def test_public_pages_do_not_advertise_admin(tmp_path):
+    with TestClient(create_app(Settings(data_dir=tmp_path)), follow_redirects=False) as client:
+        for path in ("/", "/notifications"):
+            page = client.get(path)
+            assert page.status_code == 200
+            assert 'href="/admin' not in page.text
+        assert client.get("/admin").headers["Location"] == "/login"

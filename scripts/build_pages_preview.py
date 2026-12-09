@@ -717,10 +717,8 @@ def preview_environment():
     # This footer addition only exists on the design review site.
     base, count = re.subn(
         r"{% block footer_actions %}.*?{% endblock %}",
-        "{% if example_demo|default(false) %}"
+        "{% if not gallery_demo|default(false) %}"
         '<span><a href="/demo/">Demo boards</a> · Sample notices</span>'
-        "{% elif not gallery_demo|default(false) %}"
-        '<span><a href="/demo/">Demo boards</a> · <a href="/admin">Admin preview</a> · Sample notices</span>'
         "{% endif %}",
         base,
         count=1,
@@ -799,6 +797,8 @@ def validate(path):
         assert not url.scheme and not url.netloc and not link.startswith("/"), (path, link)
         local = (path.parent / url.path).resolve()
         assert local.is_relative_to(OUTPUT)
+        if not path.is_relative_to(OUTPUT / "demo/admin"):
+            assert not local.is_relative_to(OUTPUT / "demo/admin"), (path, link)
         assert local.is_file() or (local / "index.html").is_file(), (path, link)
 
 
