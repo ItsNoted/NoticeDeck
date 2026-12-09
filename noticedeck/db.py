@@ -86,6 +86,11 @@ def migrate_decks(db: sqlite3.Connection) -> None:
     if "password_hash" not in deck_cols:
         db.execute("ALTER TABLE decks ADD COLUMN password_hash TEXT")
         db.execute("ALTER TABLE decks ADD COLUMN password_version INTEGER NOT NULL DEFAULT 0")
+    if "rss_enabled" not in deck_cols:
+        db.execute(
+            "ALTER TABLE decks ADD COLUMN rss_enabled INTEGER NOT NULL DEFAULT 1 "
+            "CHECK (rss_enabled IN (0, 1))"
+        )
     for statement in PROTECTION_SCHEMA:
         db.execute(statement)
     db.execute(

@@ -104,6 +104,8 @@ def make_fixture():
             "channel": f"deck:{i}",
             "is_default": i == 1,
             "is_protected": slug == "planning-team",
+            "rss_enabled": True,
+            "notice_count": 0,
             "latest_post": None,
         }
         for i, (name, slug, description) in enumerate(specs, 1)
@@ -132,6 +134,7 @@ def make_fixture():
             "deck_name": deck["name"],
         }
         posts.append(post)
+        deck["notice_count"] += 1
         ages[date] = seconds
         if deck["latest_post"] is None or date > deck["latest_post"]["created_at"]:
             deck["latest_post"] = post
@@ -294,7 +297,7 @@ def main():
         pages.append(render("post", f"posts/{post['id']}", post=post, deck=deck, active_deck=deck))
 
     for deck in decks:
-        if deck["is_protected"]:
+        if deck["is_protected"] or not deck["rss_enabled"]:
             continue
         slug = deck["slug"]
         relative = "" if deck["is_default"] else f"decks/{slug}/"

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 
 from ..deck_security import GRANT_LIFETIME, get_grant, grant_cookie_name, unlock
-from ..posts import get_deck_access, get_post, get_post_deck, list_decks, list_posts
+from ..posts import get_deck_access, get_post, get_post_deck, get_rss_feed, list_decks, list_posts
 from ..rss import render_rss
 from ..security import LOGIN_WINDOW, new_session, valid_csrf
 from .common import active_session, render, set_cookie
@@ -139,8 +139,7 @@ def unlock_deck(
     return response
 
 
-def _rss_response(request: Request, deck: dict, version: int, *, feed_url: str, deck_url: str):
-    posts = list_posts(request.app.state.db_path, deck["id"], newest_first=True, version=version)
+def _rss_response(request: Request, deck: dict, posts: list[dict], *, feed_url: str, deck_url: str):
     body = render_rss(
         deck,
         posts,
@@ -151,20 +150,20 @@ def _rss_response(request: Request, deck: dict, version: int, *, feed_url: str, 
     return Response(body, media_type="application/rss+xml; charset=utf-8")
 
 
-def _rss_deck(request: Request, slug: str) -> tuple[dict, int]:
-    deck, version = _access(request, slug)
-    if deck["is_protected"]:
+def _rss_deck(request: Request, slug: str) -> tuple[dict, list[dict]]:
+    result = get_rss_feed(request.app.state.db_path, slug)
+    if result is None:
         raise HTTPException(status_code=404, detail="Feed not found")
-    return deck, version
+    return result
 
 
 @router.get("/rss.xml", include_in_schema=False)
 def default_rss(request: Request):
-    deck, version = _rss_deck(request, "general")
+    deck, posts = _rss_deck(request, "general")
     return _rss_response(
         request,
         deck,
-        version,
+        posts,
         feed_url=str(request.url_for("default_rss")),
         deck_url=str(request.url_for("feed")),
     )
@@ -172,14 +171,14 @@ def default_rss(request: Request):
 
 @router.get("/decks/{deck_slug}/rss.xml", include_in_schema=False)
 def deck_rss(request: Request, deck_slug: str):
-    deck, version = _rss_deck(request, deck_slug)
+    deck, posts = _rss_deck(request, deck_slug)
     canonical_rss = request.url_for("deck_rss", deck_slug=deck["slug"])
     if deck["slug"] != deck_slug:
         return RedirectResponse(canonical_rss.path, status_code=301)
     return _rss_response(
         request,
         deck,
-        version,
+        posts,
         feed_url=str(canonical_rss),
         deck_url=str(request.url_for("deck_feed", deck_slug=deck["slug"])),
     )

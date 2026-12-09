@@ -1,5 +1,3 @@
-<details class="deck-protection"{% if protecting_deck == card.slug %} open{% endif %}>
-  <summary class="deck-action deck-action-muted" aria-label="Password settings for {{ card.name }}">Password</summary>
   {% if protecting_deck == card.slug and protection_error %}
   <p class="form-error" role="alert">{{ protection_error }}</p>
   {% endif %}
@@ -23,4 +21,3 @@
     <button class="primary-button" type="submit">Make public</button>
   </form>
   {% endif %}
-</details>

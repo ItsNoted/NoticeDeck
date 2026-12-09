@@ -5,7 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from noticedeck.app import create_app
-from noticedeck.posts import get_deck, get_post, list_decks, list_posts
+from noticedeck.db import connection
+from noticedeck.posts import create_deck, delete_deck, get_deck, get_post, list_decks, list_posts
 from noticedeck.settings import Settings
 
 ORIGIN = "https://noticedeck.test"
@@ -204,3 +205,28 @@ def test_deck_actions_require_admin_and_csrf(publisher):
         assert client.post(route, data={**form, "csrf": "invalid"}).status_code == 403
     assert get_deck(path, "general")["name"] == "General"
     assert len(list_decks(path)) == 1
+
+
+def test_private_notice_totals_are_uncapped_and_follow_deck_deletion(publisher):
+    _, _, path = publisher
+    create_deck(path, "Announcements")
+    create_deck(path, "Empty")
+    deck = get_deck(path, "announcements")
+    with connection(path) as db:
+        db.executemany(
+            "INSERT INTO posts (title, body, pinned, created_at, deck_id) VALUES (?, '', ?, ?, ?)",
+            [(f"Notice {i}", i % 2, 1700000000 + i, deck["id"]) for i in range(61)],
+        )
+        db.execute("INSERT INTO posts (title, body, created_at) VALUES ('Existing default', '', 1)")
+    assert len(list_posts(path, deck["id"])) == 50
+    assert {row["slug"]: row["notice_count"] for row in list_decks(path, include_latest=True)} == {
+        "general": 1,
+        "announcements": 61,
+        "empty": 0,
+    }
+    assert all("notice_count" not in row for row in list_decks(path))
+    delete_deck(path, "announcements")
+    assert {row["slug"]: row["notice_count"] for row in list_decks(path, include_latest=True)} == {
+        "general": 62,
+        "empty": 0,
+    }
