@@ -83,6 +83,62 @@ SAMPLES = (
         False,
         183600,
     ),
+    (
+        9,
+        "book-club",
+        "Book Club moved to the library’s Oak Room",
+        "Same time on Thursday at 6:30. The Oak Room is upstairs, just past the group study desks.",
+        True,
+        720,
+    ),
+    (
+        10,
+        "book-club",
+        "Three extra copies of Piranesi are at the desk",
+        "Ask for the Book Club stack at the library’s front desk. You can borrow one with your student ID.",
+        False,
+        9500,
+    ),
+    (
+        11,
+        "book-club",
+        "Thursday’s discussion stops at Part Three",
+        "If you’re reading ahead, save the ending for next week. Bring a passage you’d like to talk about.",
+        False,
+        89000,
+    ),
+    (
+        12,
+        "book-club",
+        "Book swap table opens Wednesday at noon",
+        "Bring a book you’re happy to pass along or just come browse. We’ll be in the Student Center until 2.",
+        False,
+        182000,
+    ),
+    (
+        13,
+        "book-club",
+        "Vote on next month’s read",
+        "The shortlist is on the library noticeboard. Put a dot next to your pick by Friday afternoon.",
+        False,
+        263500,
+    ),
+    (
+        14,
+        "book-club",
+        "First time at Book Club? Drop in Thursday",
+        "No sign-up needed, and you don’t have to finish the book. We’ll open with a short recap.",
+        False,
+        357800,
+    ),
+    (
+        15,
+        "book-club",
+        "This month we’re reading Piranesi",
+        "We’ll read it in two parts over the next two Thursdays. Copies are on reserve at the library.",
+        False,
+        495600,
+    ),
 )
 
 
@@ -365,6 +421,7 @@ CAMPUS_DECKS = (
     ("General", "general", "Campus events and shared club updates."),
     ("Game Club", "game-club", "Game nights, open seats, and campus tournaments."),
     ("Film Club", "film-club", "Screenings and student film projects."),
+    ("Book Club", "book-club", "Reading picks, discussions, and campus book swaps."),
     ("Club Officers", "club-officers", ""),
 )
 
@@ -730,6 +787,12 @@ def main():
     (OUTPUT / ".nojekyll").write_text("\n")
     for path in pages:
         validate(path)
+    book_club = (OUTPUT / "decks/book-club/index.html").read_text()
+    book_ages = re.findall(r'data-preview-age="([0-9]+)"', book_club)
+    assert len(book_ages) == len(set(book_ages)) == 7
+    assert all(0 < int(age) < 6 * 86400 for age in book_ages)
+    assert "Book Club moved to the library" in book_club
+    assert "Friday game night" not in book_club
     locked = OUTPUT / "decks/club-officers/index.html"
     assert "Protected deck" in locked.read_text()
     assert "application/rss+xml" not in locked.read_text()
