@@ -1,6 +1,7 @@
-{% extends "base.html" %}
+{% extends "admin_base.html" %}
+{% set active_admin_tab = "decks" %}
 {% block title %}Decks · NoticeDeck{% endblock %}
-{% block head_assets %}
+{% block admin_assets %}
   <link rel="stylesheet" href="/static/deck-unlock.css">
   <link rel="stylesheet" href="/static/deck-settings.css">
 {% endblock %}
@@ -12,8 +13,7 @@
   </form>
   {% endif %}
 {% endblock %}
-{% block content %}
-  {% set active_admin_tab = "decks" %}{% include "_admin_tabs.html" %}
+{% block admin_content %}
   <a class="back-link" href="/">← Public feed</a>
   <div class="section-heading">
     <h1>Decks</h1>

@@ -16,7 +16,7 @@ NoticeDeck is a notice feed for teams and communities. Share a link or QR code s
 - Switch between dark and light themes.
 
 **For admins**
-- Manage decks from a grid that shows each deck’s notice count and latest post.
+- Manage decks from a grid that shows each deck’s notice count and latest post. Admin uses a sidebar on desktop and top tabs on mobile.
 - Publish or pin a notice to a specific deck. Edit it without changing its link, or delete it with confirmation.
 - Turn RSS on or off per deck, or add a shared password. Decks are public by default.
 - Download a printable PDF or PNG flyer with a QR code for any deck.

@@ -79,8 +79,12 @@ def test_edit_and_delete_published_notice(publisher):
     notice_tab = client.get("/admin/notices")
     assert f'href="{base}/edit"' in notice_tab.text
     assert "Published in General" in notice_tab.text
-    assert 'aria-current="page">Notices</a>' in notice_tab.text
-    assert 'aria-current="page">Notices</a>' in form.text
+    assert re.search(
+        r'aria-current="page">\s*<svg.+?</svg>\s*<span>Notices</span>', notice_tab.text, re.DOTALL
+    )
+    assert re.search(
+        r'aria-current="page">\s*<svg.+?</svg>\s*<span>Notices</span>', form.text, re.DOTALL
+    )
     composer = client.get("/admin/decks/general")
     assert 'id="published"' not in composer.text
     assert f'href="{base}/edit"' not in composer.text

@@ -247,7 +247,12 @@ def test_site_settings_update_name_and_icon_without_docker(tmp_path):
         ):
             tab = client.get(path)
             assert 'aria-label="Admin sections"' in tab.text
-            assert f'aria-current="page">{active}</a>' in tab.text
+            assert re.search(
+                r'aria-current="page">\s*<svg.+?</svg>\s*<span>' + active + r"</span>",
+                tab.text,
+                re.DOTALL,
+            )
+            assert 'class="page-shell admin-shell' in tab.text
             assert all(
                 f'href="{url}"' in tab.text
                 for url in ("/admin", "/admin/notices", "/admin/settings", "/admin/push")

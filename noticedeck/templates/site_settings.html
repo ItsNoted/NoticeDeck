@@ -1,8 +1,8 @@
-{% extends "base.html" %}
+{% extends "admin_base.html" %}
+{% set active_admin_tab = "settings" %}
 {% block title %}Site settings · {{ board_name }}{% endblock %}
-{% block layout_class %}narrow{% endblock %}
-{% block content %}
-  {% set active_admin_tab = "settings" %}{% include "_admin_tabs.html" %}
+{% set admin_compact = true %}
+{% block admin_content %}
   <section class="form-panel">
     <h1>Site Settings</h1>
     <p class="form-intro">Choose the name and icon people see on your board.</p>

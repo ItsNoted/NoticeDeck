@@ -1,9 +1,9 @@
-{% extends "base.html" %}
+{% extends "admin_base.html" %}
+{% set active_admin_tab = "push" %}
 {% block title %}Push · {{ board_name }}{% endblock %}
-{% block layout_class %}narrow{% endblock %}
-{% block head_assets %}{% if not design_preview|default(false) %}<script src="/static/push.js" defer></script>{% endif %}{% endblock %}
-{% block content %}
-  {% set active_admin_tab = "push" %}{% include "_admin_tabs.html" %}
+{% set admin_compact = true %}
+{% block admin_assets %}{% if not design_preview|default(false) %}<script src="/static/push.js" defer></script>{% endif %}{% endblock %}
+{% block admin_content %}
   <section class="form-panel">
     <h1>Push notifications</h1>
     {% if design_preview|default(false) %}

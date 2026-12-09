@@ -1,8 +1,8 @@
-{% extends "base.html" %}
+{% extends "admin_base.html" %}
+{% set active_admin_tab = "notices" %}
 {% block title %}Edit notice · {{ deck.name }} · NoticeDeck{% endblock %}
-{% block layout_class %}narrow{% endblock %}
-{% block content %}
-  {% set active_admin_tab = "notices" %}{% include "_admin_tabs.html" %}
+{% set admin_compact = true %}
+{% block admin_content %}
   <a class="back-link" href="{{ published_url }}">← Published in {{ deck.name }}</a>
   <section class="form-panel">
     <h1>Edit notice</h1>
