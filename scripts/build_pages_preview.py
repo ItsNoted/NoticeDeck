@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader, select_autoescape
 
+from noticedeck.flyers import render_flyer
 from noticedeck.rss import render_rss
 
 PROJECT = Path(__file__).resolve().parents[1]
@@ -224,6 +225,9 @@ def validate(path):
 
 def main():
     decks, posts, ages = make_fixture()
+    for deck in decks:
+        for file_type in ("pdf", "png"):
+            deck[f"flyer_{file_type}_url"] = f"/static/flyers/{deck['slug']}.{file_type}"
     general = decks[0]
     env = preview_environment()
     common = {
@@ -314,6 +318,19 @@ def main():
         )
 
     copy_assets()
+    for deck in decks:
+        route = "" if deck["is_default"] else f"decks/{deck['slug']}/"
+        for file_type, magic in (("pdf", b"%PDF-"), ("png", b"\x89PNG\r\n\x1a\n")):
+            path = OUTPUT / deck[f"flyer_{file_type}_url"].lstrip("/")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            data = render_flyer(
+                name=deck["name"],
+                url=PAGES + route,
+                protected=deck["is_protected"],
+                file_type=file_type,
+            )
+            assert data.startswith(magic), path
+            path.write_bytes(data)
     (OUTPUT / ".nojekyll").write_text("\n")
     for path in pages:
         validate(path)
