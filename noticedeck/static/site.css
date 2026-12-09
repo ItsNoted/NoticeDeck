@@ -104,6 +104,12 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .feed-label, .notice-type { display: inline-flex; align-items: center; gap: .43rem; }
 .feed-label { color: var(--muted); white-space: nowrap; }
+.feed-actions { display: inline-flex; align-self: center; align-items: center; gap: .15rem; }
+.feed-rss {
+  display: inline-grid; place-items: center; width: 44px; height: 44px;
+  border-radius: 8px; color: var(--muted);
+}
+.feed-rss:hover { background: var(--panel); color: var(--accent); }
 .feed-dot, .notice-dot { width: .37rem; height: .37rem; flex: 0 0 auto; border-radius: 50%; background: currentColor; }
 .feed-dot { color: var(--accent); }
 .notice { padding: 1.3rem .05rem 1.45rem; border-bottom: 1px solid var(--line); }
