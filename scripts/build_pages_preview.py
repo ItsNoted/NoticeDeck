@@ -245,6 +245,54 @@ ATHLETICS_SAMPLES = (
         False,
         284900,
     ),
+    (
+        16,
+        "theater",
+        "Today’s rehearsal moved to the black box",
+        "Meet at 3:45 by the side entrance. Bring your script and use the hall by the music rooms.",
+        True,
+        125,
+    ),
+    (
+        17,
+        "theater",
+        "Friday’s show doors open at 6:30",
+        "The performance starts at 7. Use the auditorium entrance on the west side of the building.",
+        False,
+        5100,
+    ),
+    (
+        18,
+        "theater",
+        "Costume fittings are after school tomorrow",
+        "Check the call sheet on the greenroom door for your slot. Plan for about 15 minutes.",
+        False,
+        29200,
+    ),
+    (
+        19,
+        "theater",
+        "Set painting volunteers needed Thursday",
+        "Meet backstage at 3:30 in clothes you can get paint on. No experience needed.",
+        False,
+        147600,
+    ),
+    (
+        20,
+        "theater",
+        "Audition sides are in the drama room",
+        "Pick up a short scene this week if you’d like to try out for the spring show.",
+        False,
+        254700,
+    ),
+    (
+        21,
+        "theater",
+        "Playbill artwork submissions close Monday",
+        "Drop off a sketch in the drama room by the last bell. The crew will pick a cover at Tuesday’s meeting.",
+        False,
+        456300,
+    ),
 )
 
 
@@ -451,7 +499,9 @@ def validate(path):
     assert "preview-team.svg" not in doc, path
     assert 'name="robots" content="noindex, nofollow"' in doc, path
     assert 'data-theme="dark"' in doc and 'id="theme-toggle"' in doc, path
-    assert not any(marker in doc for marker in ("visit-marker", "data-visit-", "data-preview-cutoff"))
+    assert not any(
+        marker in doc for marker in ("visit-marker", "data-visit-", "data-preview-cutoff")
+    )
     parser = PreviewHTML()
     parser.feed(doc)
     for link in parser.paths:
@@ -629,9 +679,10 @@ def main():
         ATHLETICS_PATH,
         "athletics",
         (
-            ("General", "general", "General updates for student athletes and families."),
+            ("General", "general", "Schoolwide updates for students and families."),
             ("Football", "football", "Football team announcements."),
             ("Volleyball", "volleyball", "Volleyball team announcements."),
+            ("Theater", "theater", "Rehearsals, auditions, and school performances."),
         ),
         ATHLETICS_SAMPLES,
     )
@@ -719,9 +770,12 @@ def main():
         assert f">{DEMO_BRANDS[brand][0]}</span>" in sample, (route, brand)
         assert sample.count(brand_icon(brand).lstrip("/")) == 2, (route, brand)
     assert all(
-        sum(sample[1] == slug for sample in ATHLETICS_SAMPLES) == 5
-        for slug in ("general", "football", "volleyball")
+        sum(sample[1] == slug for sample in ATHLETICS_SAMPLES) == count
+        for slug, count in (("general", 5), ("football", 5), ("volleyball", 5), ("theater", 6))
     )
+    assert all(0 < sample[-1] < 7 * 86400 for sample in ATHLETICS_SAMPLES)
+    theater = (OUTPUT / ATHLETICS_PATH / "decks/theater/index.html").read_text()
+    assert "rehearsal moved to the black box" in theater and "kickoff moved" not in theater
     shifts = (OUTPUT / VOLUNTEERS_PATH / "decks/shifts/index.html").read_text()
     assert "Saturday sorting shift moved to noon" in shifts and "Food drive starts" not in shifts
     print(f"Validated {len(pages)} static preview pages.")
