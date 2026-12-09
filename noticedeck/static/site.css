@@ -198,3 +198,9 @@ a:hover { text-decoration-thickness: 2px; }
   .masthead-inner, .page-shell, .site-footer { width: calc(100% - 2rem); }
   .notice-pinned { padding-inline: .85rem; }
 }
+
+.alert-guide { color: var(--body); }
+.alert-guide h1, .alert-guide h2 { color: var(--text); }
+.alert-guide h2 { margin: 1.35rem 0 .45rem; font-size: 1.05rem; }
+.alert-guide ol { margin: 0; padding-inline-start: 1.3rem; }
+.alert-guide li + li { margin-top: .35rem; }

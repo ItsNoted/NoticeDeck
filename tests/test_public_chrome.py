@@ -16,9 +16,15 @@ def test_public_chrome_on_feed_and_notice(tmp_path):
             assert page.status_code == 200
             assert 'aria-label="Phone alerts"' in page.text
             assert "Push notifications aren’t available yet." in page.text
-            assert "Add to Home Screen" in page.text
+            assert 'href="/notifications"' in page.text
             assert "Test team" in page.text
-            assert "This preview doesn’t send alerts." not in page.text
+            assert "For demonstration only." not in page.text
             assert 'href="https://github.com/ItsNoted/NoticeDeck"' in page.text
             assert 'aria-label="NoticeDeck on GitHub"' in page.text
         assert 'aria-label="Phone alerts"' not in client.get("/login").text
+
+        guide = client.get("/notifications")
+        assert guide.status_code == 200
+        assert "Add to Home Screen" in guide.text
+        assert "On Android" in guide.text
+        assert "Push notifications aren’t available yet." in guide.text
