@@ -21,67 +21,64 @@ SAMPLES = (
     (
         1,
         "general",
-        "Saturday’s trail cleanup starts at 10",
-        (
-            "The ground is still wet, so we’re starting an hour later. Meet at the north trailhead "
-            "and bring gloves if you have them. We’ll have spare bags and grabbers."
-        ),
+        "Club fair moved to the Student Center",
+        "The quad is waterlogged. Find us in the Student Center atrium from 4 to 6 p.m.",
         True,
         24,
     ),
     (
         2,
         "general",
-        "The workshop is open again",
-        "The shelving is finished and the workbench is back in place. Drop in during regular hours.",
+        "The club room is open until 9 tonight",
+        "Bring your student ID. The east entrance stays open after the front desk closes.",
         False,
         480,
     ),
     (
         3,
         "general",
-        "Bring a mug to Thursday’s meetup",
-        "We’ll have coffee and hot water by the front desk.",
+        "Reserve a fall club table by Thursday",
+        "The Student Activities desk has the sign-up sheet. One table per club for now.",
         False,
         10800,
     ),
     (
         4,
         "general",
-        "An easier way to find updates",
-        "Anyone can read this board. You can also share a link to an individual notice.",
+        "Borrow a projector for your next meetup",
+        "Check one out at the library desk and bring it back by noon the next day.",
         False,
         172800,
     ),
     (
         5,
-        "youth-group",
-        "Bring a flashlight on Friday",
-        "Meet at the hall at 6:30. We’ll walk the short loop if the weather holds.",
+        "board-games",
+        "Friday game night is in Room 214",
+        "Doors open at 6:30. There’s a beginner table, and you don’t need to bring a game.",
         False,
         300,
     ),
     (
         6,
-        "choir",
-        "Practice moved to the side room",
-        "Use the east entrance at seven. Copies of the new music will be on the piano.",
+        "film-club",
+        "Thursday’s screening starts at 7",
+        "Meet in the library screening room. Use the west entrance after 6:30.",
         False,
         7200,
     ),
     (
         7,
-        "youth-group",
-        "Game night sign-ups are open",
-        "Put your name on the sheet by Sunday. Bring a favorite board game if you have one.",
+        "board-games",
+        "Two seats opened up for Saturday’s tournament",
+        "Sign up at the front desk by Friday at noon. First-timers are welcome.",
         False,
         93600,
     ),
     (
         8,
-        "choir",
-        "Pick up your spring music folder",
-        "Folders are labeled on the shelf near the piano. Take yours home after practice.",
+        "film-club",
+        "Pitch a short film for the student showcase",
+        "Bring a one-paragraph idea to our next meeting. You don’t need a finished script.",
         False,
         183600,
     ),
@@ -90,10 +87,10 @@ SAMPLES = (
 
 def make_fixture():
     specs = (
-        ("General", "general", "Updates for everyone."),
-        ("Youth Group", "youth-group", "Meetups and activities for the youth group."),
-        ("Choir", "choir", "Rehearsals and announcements for the choir."),
-        ("Planning Team", "planning-team", ""),
+        ("General", "general", "Campus events and shared club updates."),
+        ("Board Games", "board-games", "Game nights, open seats, and tournaments."),
+        ("Film Club", "film-club", "Screenings and student film projects."),
+        ("Club Officers", "club-officers", ""),
     )
     decks = [
         {
@@ -103,7 +100,7 @@ def make_fixture():
             "description": description,
             "channel": f"deck:{i}",
             "is_default": i == 1,
-            "is_protected": slug == "planning-team",
+            "is_protected": slug == "club-officers",
             "rss_enabled": True,
             "notice_count": 0,
             "latest_post": None,
@@ -320,7 +317,7 @@ def main():
     (OUTPUT / ".nojekyll").write_text("\n")
     for path in pages:
         validate(path)
-    locked = OUTPUT / "decks/planning-team/index.html"
+    locked = OUTPUT / "decks/club-officers/index.html"
     assert "Protected deck" in locked.read_text()
     assert "application/rss+xml" not in locked.read_text()
     assert "For demonstration only." in locked.read_text()
