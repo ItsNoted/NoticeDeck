@@ -74,6 +74,8 @@ body:has(.gallery-page) { --content-width: 1080px; }
 .gallery-example-post div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .15rem .65rem; font-size: .73rem; color: var(--muted); }
 .gallery-example-post div span:first-child { color: var(--accent); }
 .gallery-example-post strong { display: block; margin-top: .3rem; line-height: 1.3; }
+.gallery-example-post a { color: var(--text); text-decoration-color: var(--accent); }
+.gallery-example-post a:hover { color: var(--accent); }
 .gallery-example-detail { display: block; margin-top: .35rem; font-size: .82rem; color: var(--body); }
 .gallery-example > p { margin: .8rem 0 0; }
 .gallery-features, .gallery-boards { border-top: 1px solid var(--line); padding-top: clamp(1.65rem, 4vw, 2.55rem); }
