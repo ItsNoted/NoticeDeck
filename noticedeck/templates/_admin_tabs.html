@@ -1,0 +1,5 @@
+<nav class="admin-tabs" aria-label="Admin sections">
+  <a href="/admin"{% if active_admin_tab == 'decks' %} aria-current="page"{% endif %}>Decks</a>
+  <a href="/admin/settings"{% if active_admin_tab == 'settings' %} aria-current="page"{% endif %}>Site Settings</a>
+  <a href="/admin/push"{% if active_admin_tab == 'push' %} aria-current="page"{% endif %}>Push</a>
+</nav>

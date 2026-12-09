@@ -7,9 +7,9 @@
     {% if design_preview|default(false) %}
     <p class="alert-status">For demonstration only. You can’t subscribe to alerts here.</p>
     {% else %}
-    <p class="alert-status">Push notifications aren’t available yet.</p>
+    <p class="alert-status">Choose which public decks can send alerts to this device.</p>
     {% endif %}
-    {% if decks|default([])|length > 1 %}
+    {% if design_preview|default(false) and decks|default([])|length > 1 %}
     <fieldset class="alert-decks" disabled aria-describedby="deck-alert-unavailable">
       <legend>Deck alerts</legend>
       <p id="deck-alert-unavailable">When alerts are available, choose which public decks can notify you.</p>

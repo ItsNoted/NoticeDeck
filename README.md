@@ -4,7 +4,7 @@
 
 ![NoticeDeck’s General feed in dark mode, showing campus club announcements](docs/notice-deck-general.png)
 
-NoticeDeck is a notice feed for teams and communities. Share a link or QR code so people can read announcements without joining a chat or creating an account. Only people who publish need to sign in. PWA push notifications are planned, so readers can opt in to phone alerts without installing a native app.
+NoticeDeck is a notice feed for teams and communities. Share a link or QR code so people can read announcements without joining a chat or creating an account. Only people who publish need to sign in. With PWA push notifications enabled, readers can opt in to phone alerts without installing a native app.
 
 [Explore the demo examples](https://itsnoted.github.io/NoticeDeck/demo/) · [Preview the admin grid](https://itsnoted.github.io/NoticeDeck/demo/admin/)
 
@@ -17,12 +17,12 @@ NoticeDeck is a notice feed for teams and communities. Share a link or QR code s
 
 **For admins**
 - Manage decks from a grid that shows each deck’s notice count and latest post.
-- Publish or pin a notice to a specific deck with the destination shown in the composer.
+- Publish or pin a notice to a specific deck. Edit it without changing its link, or delete it with confirmation.
 - Turn RSS on or off per deck, or add a shared password. Decks are public by default.
 - Download a printable PDF or PNG flyer with a QR code for any deck.
 - Change the site name and icon in Site Settings. First sign-in requires a one-time setup code and a new password.
 
-**Not available yet:** Real push notifications and subscriptions. The demo shows the opt-in design without asking for permission.
+The GitHub Pages demo is read-only. It does not accept subscriptions, save settings, or send notifications.
 
 ## Run with Docker
 
@@ -75,9 +75,11 @@ A protected deck’s notices also require its password at their direct links. RS
 
 The public feed can be read over ordinary HTTP on a trusted LAN. **Web Push requires HTTPS on the address people actually open on their phones.** An HTTP LAN URL is not a suitable push setup, even if it loads the feed. On iPhone, people must also [add the site to their Home Screen and allow notifications](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/).
 
-The header bell shows the deck choices and explains phone setup. Decks have separate channel IDs, but delivery and live subscriptions are not implemented yet. The public feed and admin publishing work without a push service.
+1. Open the board over HTTPS and sign in as admin. In the **Push** tab, enter a contact email and choose **Set up and enable**. NoticeDeck stores its push keys in your data volume. The contact address goes to the browser’s push provider, not other readers.
+2. Open the header bell on the device you want to test, go to **Phone alerts**, and opt in to a public deck. On iPhone or iPad, do this from the Home Screen app.
+3. On that same device, open **Admin → Push** and choose **Send test to this device**. A provider accepting the test is not proof that your phone displayed it.
 
-When Web Push is added, tapping an alert will open the original notice on the web, not the feed. The notification shows a short preview; the permanent notice page contains the complete message and is readable without an account.
+New notices in public decks can send their short alert text to opted-in browsers. The longer details stay on the original notice page, which opens when you tap the alert. Edits don’t send another alert. Protected decks never send push alerts; a browser can pick which public decks to follow or unsubscribe. Delivery is best effort, with no queued retries, and can be paused in **Push**. The board still works without push.
 
 ## Site branding
 

@@ -9,7 +9,7 @@ from fastapi.templating import Jinja2Templates
 
 from .branding import site_logo
 from .db import prepare_database
-from .routes import admin, public
+from .routes import admin, post_admin, public, push
 from .security import initialize_admin
 from .settings import Settings, read_team_logo
 
@@ -46,6 +46,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     application.include_router(public.router)
     application.include_router(admin.router)
+    application.include_router(post_admin.router)
+    application.include_router(push.router)
 
     @application.get("/team-logo", include_in_schema=False)
     def team_logo(request: Request) -> Response:
@@ -62,7 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
         if request.url.path in {"/", "/rss.xml", "/notifications"} or request.url.path.startswith(
-            ("/login", "/admin", "/logout", "/decks", "/posts")
+            ("/login", "/admin", "/logout", "/decks", "/posts", "/push")
         ):
             response.headers["Cache-Control"] = "no-store"
         return response

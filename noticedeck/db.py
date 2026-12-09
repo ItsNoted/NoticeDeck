@@ -7,6 +7,20 @@ from contextlib import contextmanager
 from pathlib import Path
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS push_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)),
+    contact TEXT NOT NULL,
+    private_key TEXT NOT NULL,
+    public_key TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS push_clients (
+    owner_digest TEXT PRIMARY KEY,
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    next_test INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS site_branding (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     name TEXT NOT NULL,
@@ -100,6 +114,14 @@ def migrate_decks(db: sqlite3.Connection) -> None:
             "ALTER TABLE decks ADD COLUMN rss_enabled INTEGER NOT NULL DEFAULT 1 "
             "CHECK (rss_enabled IN (0, 1))"
         )
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS push_decks (
+            owner_digest TEXT NOT NULL REFERENCES push_clients(owner_digest) ON DELETE CASCADE,
+            deck_id INTEGER NOT NULL REFERENCES decks(id),
+            PRIMARY KEY (owner_digest, deck_id)
+        )
+    """)
+    db.execute("CREATE INDEX IF NOT EXISTS push_decks_id ON push_decks (deck_id)")
     for statement in PROTECTION_SCHEMA:
         db.execute(statement)
     db.execute(
@@ -125,6 +147,7 @@ def migrate_decks(db: sqlite3.Connection) -> None:
         db.execute("DROP TABLE posts_before_decks")
     else:
         db.execute(POST_SCHEMA)
+    db.execute("CREATE TABLE IF NOT EXISTS deleted_post_ids (id INTEGER PRIMARY KEY)")
     db.execute(
         "CREATE INDEX IF NOT EXISTS posts_deck_feed_order "
         "ON posts (deck_id, pinned DESC, created_at DESC, id DESC)"

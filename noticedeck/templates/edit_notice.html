@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Edit notice · {{ deck.name }} · NoticeDeck{% endblock %}
+{% block layout_class %}narrow{% endblock %}
+{% block content %}
+  {% set active_admin_tab = "decks" %}{% include "_admin_tabs.html" %}
+  <a class="back-link" href="/admin/decks/{{ deck.slug }}">← {{ deck.name }}</a>
+  <section class="form-panel">
+    <h1>Edit notice</h1>
+    <div class="posting-target"><span>Posted in</span> <strong>{{ deck.name }}</strong></div>
+    <p class="form-intro">Edits keep the same <a href="/posts/{{ post.id }}">notice link</a> and don’t send another notification.</p>
+    {% if design_preview|default(false) %}
+    <p class="alert-status">For demonstration only. Sample notices can't be edited or deleted here.</p>
+    <div class="composer-preview-fields">
+      <span>Alert text</span><div class="field-placeholder">{{ post.title }}</div>
+      <span>More details (optional)</span><div class="field-placeholder">{{ post.body }}</div>
+      <span>Save changes</span><span>Delete notice</span>
+    </div>
+  </section>
+    {% else %}
+    {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="/admin/decks/{{ deck.slug }}/posts/{{ post.id }}/edit">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label for="title">Alert text</label>
+      <input id="title" name="title" required maxlength="140" value="{{ post.title }}">
+      <label for="body">More details (optional)</label>
+      <textarea id="body" name="body" rows="6" maxlength="4000">{{ post.body }}</textarea>
+      <label class="check-row" for="pinned"><input id="pinned" type="checkbox" name="pinned" value="true"{% if post.pinned %} checked{% endif %}> Pin this notice</label>
+      <button class="primary-button" type="submit">Save changes</button>
+    </form>
+  </section>
+  <details class="form-panel deck-create deck-delete"{% if error == "Confirm that this notice should be deleted." %} open{% endif %}>
+    <summary><h2>Delete notice</h2></summary>
+    <form method="post" action="/admin/decks/{{ deck.slug }}/posts/{{ post.id }}/delete">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <p class="delete-note" id="notice-delete-note">This permanently removes the notice and its public link.</p>
+      <label class="delete-confirm" for="confirm-delete">
+        <input type="checkbox" id="confirm-delete" name="confirm_delete" value="yes" aria-describedby="notice-delete-note" required> Delete this notice permanently
+      </label>
+      <button class="primary-button delete-button" type="submit">Delete notice</button>
+    </form>
+  </details>
+  {% endif %}
+{% endblock %}
+{% block footer_actions %}<a href="/admin">All decks</a>{% endblock %}

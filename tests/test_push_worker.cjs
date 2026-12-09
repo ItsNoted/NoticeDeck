@@ -1,0 +1,52 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const path = require("node:path");
+const { runInNewContext } = require("node:vm");
+
+function worker() {
+  const callbacks = {};
+  const shown = [];
+  const opened = [];
+  const self = {
+    location: { origin: "https://notices.test" },
+    addEventListener: (name, cb) => { callbacks[name] = cb; },
+    registration: { showNotification: async (...args) => { shown.push(args); } },
+    clients: {
+      matchAll: async () => [],
+      openWindow: async (url) => { opened.push(url); },
+    },
+  };
+  runInNewContext(
+    readFileSync(path.join(__dirname, "../noticedeck/static/push-worker.js"), "utf8"),
+    { self, URL },
+  );
+  return { callbacks, shown, opened };
+}
+
+test("push opens the exact same-origin notice", async () => {
+  const { callbacks, shown, opened } = worker();
+  let task;
+  const waitUntil = (promise) => { task = promise; };
+  callbacks.push({ data: { json: () => ({ title: "New notice", url: "/posts/142" }) }, waitUntil });
+  await task;
+  assert.equal(shown[0][1].data.url, "/posts/142");
+  callbacks.notificationclick({
+    notification: { close: () => {}, data: shown[0][1].data },
+    waitUntil,
+  });
+  await task;
+  assert.equal(opened[0], "https://notices.test/posts/142");
+});
+
+test("worker ignores unsafe paths and malformed push data", () => {
+  const { callbacks, shown, opened } = worker();
+  const waitUntil = () => { assert.fail("unexpected notification work"); };
+  for (const url of ["https://example.org/posts/2", "//example.org", "/admin", "/posts/test", "/posts/1?x"]) {
+    callbacks.push({ data: { json: () => ({ title: "New notice", url }) }, waitUntil });
+    callbacks.notificationclick({ notification: { close: () => {}, data: { url } }, waitUntil });
+  }
+  callbacks.push({ data: { json: () => { throw new Error(); } }, waitUntil });
+  assert.equal(shown.length, 0);
+  assert.equal(opened.length, 0);
+});

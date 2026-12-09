@@ -17,7 +17,7 @@ def test_public_chrome_on_feed_and_notice(tmp_path):
             assert 'aria-label="Phone alerts"' in page.text
             assert "visit-marker" not in page.text
             assert "data-visit-" not in page.text
-            assert "Push notifications aren’t available yet." in page.text
+            assert "Choose which public decks can send alerts to this device." in page.text
             assert 'href="/notifications"' in page.text
             assert "Test team" in page.text
             assert "For demonstration only." not in page.text
@@ -29,7 +29,8 @@ def test_public_chrome_on_feed_and_notice(tmp_path):
         assert guide.status_code == 200
         assert "Add to Home Screen" in guide.text
         assert "On Android" in guide.text
-        assert "Push notifications aren’t available yet." in guide.text
+        assert "Checking whether phone alerts are available." in guide.text
+        assert "data-push-preferences" in guide.text
 
 
 def test_public_pages_do_not_advertise_admin(tmp_path):
