@@ -7,7 +7,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from .assets import stylesheet_urls
+from .assets import stylesheet_urls, versioned_urls
 from .branding import site_logo
 from .db import prepare_database
 from .routes import admin, post_admin, public, push
@@ -43,6 +43,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.settings = settings
     application.state.templates = Jinja2Templates(directory=PACKAGE_DIR / "templates")
     application.state.templates.env.globals["css_urls"] = stylesheet_urls(PACKAGE_DIR / "static")
+    application.state.templates.env.globals["script_urls"] = versioned_urls(
+        PACKAGE_DIR / "static", "push.js"
+    )
     application.mount(
         "/static", StaticFiles(directory=PACKAGE_DIR / "static", check_dir=False), name="static"
     )

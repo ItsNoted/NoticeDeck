@@ -1106,6 +1106,9 @@ def main():
     assert "For demonstration only." in locked.read_text()
     assert not (locked.parent / "rss.xml").exists()
     assert "For demonstration only." in index.read_text()
+    assert 'type="button" disabled>Save phone alerts</button>' in index.read_text()
+    assert 'data-push-preferences' not in index.read_text()
+    assert 'push.js' not in index.read_text()
     neighborhood_html = (OUTPUT / NEIGHBORHOOD_PATH / "index.html").read_text()
     assert "Saturday cleanup starts at 10" in neighborhood_html
     assert "Club fair" not in neighborhood_html and "Game Club" not in neighborhood_html

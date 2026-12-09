@@ -42,7 +42,8 @@
   const list = panel.querySelector("fieldset");
   const button = panel.querySelector("button");
   let key;
-  let worker;
+  let canSave = false;
+  let initialized = false;
   const supported = window.isSecureContext && "serviceWorker" in navigator &&
     "PushManager" in window && "Notification" in window;
   if (!supported) {
@@ -57,11 +58,6 @@
       show("Phone alerts are not enabled for this board.");
       return;
     }
-    if (config.enabled) {
-      // Registration grants no notification permission. Prepare it before the click.
-      await navigator.serviceWorker.register("/sw.js");
-      worker = await navigator.serviceWorker.ready;
-    }
     const selected = owner ? (await api("/push/preferences", { owner })).decks : [];
     for (const deck of config.decks) {
       const label = document.createElement("label");
@@ -70,12 +66,32 @@
       input.value = String(deck.id);
       input.checked = config.enabled && selected.includes(deck.id);
       input.disabled = !config.enabled;
-      label.append(input, document.createTextNode(" " + deck.name));
+      const name = document.createElement("span");
+      name.textContent = deck.name;
+      label.append(input, name);
       list.append(label);
+    }
+    if (!config.decks.length && !owner) {
+      show("There are no public decks that can send alerts.");
+      return;
     }
     list.hidden = false;
     button.hidden = false;
-    show(config.enabled ? "Choose the decks that can send alerts to this device." : "Delivery is paused. You can still remove this browser.");
+    if (!config.enabled) {
+      button.textContent = "Remove alerts from this device";
+      show("Delivery is paused. You can still remove alerts from this device.");
+      return;
+    }
+    button.disabled = true;
+    show("Choose the decks that can send alerts to this device.");
+    try {
+      await navigator.serviceWorker.register("/sw.js");
+      canSave = true;
+    } catch (_) {
+      show("Couldn’t start phone alerts on this device. Reopen the app and try again.");
+    } finally {
+      button.disabled = !canSave;
+    }
   }
   button.addEventListener("click", async () => {
     const decks = Array.from(list.querySelectorAll("input:checked"), (input) => Number(input.value));
@@ -98,6 +114,7 @@
       }
       const owner = getOwner(true);
       const bytes = Uint8Array.from(atob(key.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
+      const worker = await readyWorker();
       let sub = await worker.pushManager.getSubscription();
       if (sub && sub.options?.applicationServerKey && encode(new Uint8Array(sub.options.applicationServerKey)) !== key) {
         await sub.unsubscribe();
@@ -112,5 +129,32 @@
       button.disabled = false;
     }
   });
-  load().catch(() => show("Couldn't load phone alerts. Reload the page and try again."));
+  async function readyWorker() {
+    let timer;
+    try {
+      return await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error("Phone alerts aren’t ready yet. Try Save again.")), 8000);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  function initialize() {
+    if (initialized) return;
+    initialized = true;
+    load().catch(() => {
+      show("Couldn't load phone alerts. Close and reopen the bell, or reload this page.");
+      initialized = false;
+    });
+  }
+  const bell = panel.closest("details");
+  if (bell) {
+    bell.addEventListener("toggle", () => { if (bell.open) initialize(); });
+    if (bell.open) initialize();
+  } else {
+    initialize();
+  }
 })();

@@ -2,7 +2,7 @@
 {% set active_admin_tab = "push" %}
 {% block title %}Push · {{ board_name }}{% endblock %}
 {% set admin_compact = true %}
-{% block admin_assets %}{% if not design_preview|default(false) %}<script src="/static/push.js" defer></script>{% endif %}{% endblock %}
+{% block admin_assets %}{% if not design_preview|default(false) %}<script src="{{ script_urls['push.js'] }}" defer></script>{% endif %}{% endblock %}
 {% block admin_content %}
   <section class="form-panel">
     <h1>Push notifications</h1>
