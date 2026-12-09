@@ -7,9 +7,7 @@
   {% if not deck or (not deck.is_protected and deck.rss_enabled|default(true)) %}
   <link rel="alternate" type="application/rss+xml" title="{{ rss_label }}" href="{{ rss_url }}">
   {% endif %}
-  <link rel="stylesheet" href="/static/visit-marker.css">
   <link rel="stylesheet" href="/static/deck-unlock.css">
-  <script src="/static/visit-marker.js" defer></script>
 {% endblock %}
 {% block phone_alerts %}{% include "_phone_alerts.html" %}{% endblock %}
 {% block content %}
@@ -31,7 +29,7 @@
   {{ deck_nav(decks, deck) }}
   {% endif %}
   {% if posts %}
-  <div class="notice-list" data-visit-feed>
+  <div class="notice-list">
     {% for post in posts %}{{ notice(post) }}{% endfor %}
   </div>
   {% else %}

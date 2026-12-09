@@ -1,5 +1,5 @@
 {% macro notice(post, standalone=false) -%}
-<article class="notice{% if post.pinned %} notice-pinned{% endif %}{% if standalone %} notice-standalone{% endif %}"{% if not post.pinned and not standalone %} data-visit-post{% endif %}>
+<article class="notice{% if post.pinned %} notice-pinned{% endif %}{% if standalone %} notice-standalone{% endif %}">
   <div class="notice-header">
     <span class="notice-type">
       {% if post.pinned %}

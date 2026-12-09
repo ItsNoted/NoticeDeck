@@ -350,11 +350,7 @@ def relative_links(html, prefix, ages, board_path=""):
     html = html.replace('src="/static/', f'src="{prefix}static/')
     for date, age in ages.items():
         html = html.replace(f'datetime="{date}"', f'datetime="{date}" data-preview-age="{age}"')
-    return html.replace(
-        "data-visit-feed",
-        'data-visit-feed data-preview-cutoff-seconds="3600"',
-        1,
-    )
+    return html
 
 
 class PreviewHTML(HTMLParser):
@@ -383,6 +379,7 @@ def validate(path):
     assert "preview-team.svg" not in doc, path
     assert 'name="robots" content="noindex, nofollow"' in doc, path
     assert 'data-theme="dark"' in doc and 'id="theme-toggle"' in doc, path
+    assert not any(marker in doc for marker in ("visit-marker", "data-visit-", "data-preview-cutoff"))
     parser = PreviewHTML()
     parser.feed(doc)
     for link in parser.paths:
@@ -616,7 +613,6 @@ def main():
     assert "For demonstration only." in locked.read_text()
     assert not (locked.parent / "rss.xml").exists()
     assert "For demonstration only." in index.read_text()
-    assert "data-preview-cutoff-seconds" in index.read_text()
     neighborhood_html = (OUTPUT / NEIGHBORHOOD_PATH / "index.html").read_text()
     assert "Saturday cleanup starts at 10" in neighborhood_html
     assert "Club fair" not in neighborhood_html and "Game Club" not in neighborhood_html
