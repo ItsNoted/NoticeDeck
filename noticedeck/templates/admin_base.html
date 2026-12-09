@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block layout_class %}admin-shell{% if admin_compact|default(false) %} admin-shell-compact{% endif %}{% endblock %}
 {% block head_assets %}
-  <link rel="stylesheet" href="/static/admin-shell.css">
+  <link rel="stylesheet" href="{{ css_urls['admin-shell.css'] }}">
   {% block admin_assets %}{% endblock %}
 {% endblock %}
 {% block content %}

@@ -40,3 +40,25 @@ def test_public_pages_do_not_advertise_admin(tmp_path):
             assert page.status_code == 200
             assert 'href="/admin' not in page.text
         assert client.get("/admin").headers["Location"] == "/login"
+
+
+def test_stylesheet_urls_track_packaged_content(tmp_path):
+    from hashlib import sha256
+
+    app = create_app(Settings(data_dir=tmp_path))
+    with TestClient(app) as client:
+        page = client.get("/").text
+        asset = client.get("/static/site.css")
+        version = sha256(asset.content).hexdigest()[:16]
+        assert asset.status_code == 200
+        assert f'href="/static/site.css?v={version}"' in page
+        assert client.get(f"/static/site.css?v={version}").content == asset.content
+        assert "admin-shell.css" not in page
+
+        admin_asset = client.get("/static/admin-shell.css")
+        admin_version = sha256(admin_asset.content).hexdigest()[:16]
+        assert app.state.templates.env.globals["css_urls"]["admin-shell.css"] == (
+            f"/static/admin-shell.css?v={admin_version}"
+        )
+        assert ".notices-toolbar" in admin_asset.text
+        assert "white-space: nowrap" in admin_asset.text
