@@ -810,9 +810,7 @@ def validate(path):
 def main():
     decks, posts, ages = make_fixture()
     for deck in decks:
-        deck["notices_url"] = (
-            "/admin/notices" if deck["is_default"] else f"/admin/notices/{deck['slug']}"
-        )
+        deck["notices_url"] = f"/admin/notices/{deck['slug']}"
         for file_type in ("pdf", "png"):
             deck[f"flyer_{file_type}_url"] = f"/static/flyers/{deck['slug']}.{file_type}"
     general = decks[0]
@@ -900,6 +898,7 @@ def main():
         ),
         render("notifications", "notifications"),
         render("admin", "demo/admin", renaming_deck=None, deleting_deck=None, error=None),
+        render("admin_notice_index", "demo/admin/notices"),
         render("push", "demo/admin/push"),
         render(
             "site_settings",
@@ -1079,7 +1078,11 @@ def main():
     assert re.search(r'/admin-shell\.css\?v=[a-f0-9]{16}"', sample_notices)
     assert re.search(r'/site\.css\?v=[a-f0-9]{16}"', index.read_text())
     assert 'class="page-shell admin-shell' not in index.read_text()
-    assert "Edit or delete" in sample_notices and 'id="published"' in sample_notices
+    assert 'aria-label="Notice categories"' in sample_notices
+    assert "/admin/notices/general/" in sample_notices and 'id="published"' not in sample_notices
+    sample_category = (OUTPUT / "demo/admin/notices/general/index.html").read_text()
+    assert "Edit or delete" in sample_category and 'id="published"' in sample_category
+    assert "All notice categories" in sample_category and "New notice" in sample_category
     sample_composer = (OUTPUT / "demo/admin/decks/general/index.html").read_text()
     assert 'id="published"' not in sample_composer
     book_club = (OUTPUT / "decks/book-club/index.html").read_text()

@@ -1,6 +1,6 @@
 {% extends "admin_base.html" %}
 {% set active_admin_tab = "notices" %}
-{% block title %}Notices · NoticeDeck{% endblock %}
+{% block title %}{{ selected_deck.name }} notices · NoticeDeck{% endblock %}
 {% block header_actions %}
   {% if not design_preview|default(false) %}
   <form method="post" action="/logout">
@@ -10,24 +10,17 @@
   {% endif %}
 {% endblock %}
 {% block admin_content %}
-  <a class="back-link" href="/">← Public feed</a>
-  <div class="section-heading">
-    <h1>Notices</h1>
-    {% if design_preview|default(false) %}<span class="feed-label">Admin preview</span>{% endif %}
-  </div>
-  {% if design_preview|default(false) %}
-  <p class="deck-preview-status">For demonstration only. You can explore notices, but changes aren’t saved here.</p>
-  {% endif %}
-  <div class="notices-toolbar">
-    <details class="notices-picker">
-      <summary class="deck-action">Deck: {{ selected_deck.name }}</summary>
-      <ul aria-label="Choose a deck">
-        {% for deck in decks %}
-        <li><a href="{{ deck.notices_url|default('/admin/notices?deck=' ~ deck.slug) }}"{% if deck.slug == selected_deck.slug %} aria-current="page"{% endif %}>{{ deck.name }}</a></li>
-        {% endfor %}
-      </ul>
-    </details>
+  <a class="back-link" href="/admin/notices">← All notice categories</a>
+  <div class="section-heading notice-category-heading">
+    <div>
+      <p class="notice-category-kicker">{{ 'Protected deck' if selected_deck.is_protected else 'Public deck' }}</p>
+      <h1>{{ selected_deck.name }}</h1>
+      {% if selected_deck.description %}<p class="notice-category-description">{{ selected_deck.description }}</p>{% endif %}
+    </div>
     <a class="deck-action notices-new" href="/admin/decks/{{ selected_deck.slug }}" aria-label="New notice for {{ selected_deck.name }}">New notice</a>
   </div>
+  {% if design_preview|default(false) %}
+  <p class="deck-preview-status">For demonstration only. Sample notices can’t be changed.</p>
+  {% endif %}
   {% include "_published_notices.html" %}
 {% endblock %}

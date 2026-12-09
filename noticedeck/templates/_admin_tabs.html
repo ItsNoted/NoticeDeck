@@ -9,7 +9,7 @@
 <nav class="admin-tabs" aria-label="Admin sections">
   <p class="admin-nav-caption">Administration</p>
   {{ section("decks", "/admin", "Decks", "M3.5 7.5 12 3l8.5 4.5L12 12 3.5 7.5Zm0 4.5L12 16.5l8.5-4.5m-17 4.5L12 21l8.5-4.5") }}
-  {{ section("notices", published_url|default("/admin/notices"), "Notices", "M6 3h9l4 4v14H5V3h1Zm8 0v5h5M8 12h8m-8 4h6") }}
+  {{ section("notices", "/admin/notices", "Notices", "M6 3h9l4 4v14H5V3h1Zm8 0v5h5M8 12h8m-8 4h6") }}
   {{ section("settings", "/admin/settings", "Site Settings", "M4 7h16M4 17h16M8 4v6m8 4v6") }}
   {{ section("push", "/admin/push", "Push", "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4") }}
 </nav>

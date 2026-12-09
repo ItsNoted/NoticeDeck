@@ -17,8 +17,8 @@
   {% endif %}
   {% if not design_preview|default(false) and (post_has_more or post_page > 1) %}
   <nav class="deck-nav" aria-label="Published notices pages">
-    {% if post_page > 1 %}<a href="?deck={{ selected_deck.slug }}&amp;page={{ post_page - 1 }}#published">Newer notices</a>{% endif %}
-    {% if post_has_more %}<a href="?deck={{ selected_deck.slug }}&amp;page={{ post_page + 1 }}#published">Older notices</a>{% endif %}
+    {% if post_page > 1 %}<a href="?page={{ post_page - 1 }}#published">Newer notices</a>{% endif %}
+    {% if post_has_more %}<a href="?page={{ post_page + 1 }}#published">Older notices</a>{% endif %}
   </nav>
   {% endif %}
 </section>

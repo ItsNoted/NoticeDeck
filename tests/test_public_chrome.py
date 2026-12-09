@@ -60,5 +60,5 @@ def test_stylesheet_urls_track_packaged_content(tmp_path):
         assert app.state.templates.env.globals["css_urls"]["admin-shell.css"] == (
             f"/static/admin-shell.css?v={admin_version}"
         )
-        assert ".notices-toolbar" in admin_asset.text
+        assert ".notice-categories" in admin_asset.text
         assert "white-space: nowrap" in admin_asset.text
