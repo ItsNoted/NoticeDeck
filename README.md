@@ -4,7 +4,7 @@
 
 ![NoticeDeck’s General feed in dark mode, showing campus club announcements](docs/notice-deck-general.png)
 
-NoticeDeck is a notice feed for teams and communities. Share a link or QR code so people can read announcements without joining a chat or creating an account. Only people who publish need to sign in.
+NoticeDeck is a notice feed for teams and communities. Share a link or QR code so people can read announcements without joining a chat or creating an account. Only people who publish need to sign in. PWA push notifications are planned, so readers can opt in to phone alerts without installing a native app.
 
 [Explore the demo examples](https://itsnoted.github.io/NoticeDeck/demo/) · [Preview the admin grid](https://itsnoted.github.io/NoticeDeck/demo/admin/)
 
