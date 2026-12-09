@@ -23,7 +23,7 @@ class DeckConflict(ValueError):
 
 
 class ProtectedDeck(ValueError):
-    """The default deck cannot be deleted."""
+    """Deleting this deck would violate its access policy."""
 
 
 def relative_time(timestamp: int, now: int | None = None) -> str:
@@ -71,6 +71,7 @@ def _deck(row) -> dict:
         "channel": f"deck:{row['id']}",
         "is_default": row["id"] == DEFAULT_DECK_ID,
         "latest_post": None,
+        "is_protected": row["password_hash"] is not None,
     }
 
 
@@ -116,6 +117,24 @@ def get_deck(path: Path, slug: str) -> dict | None:
     with connection(path) as db:
         row = _lookup_deck(db, slug)
     return _deck(row) if row is not None else None
+
+
+def get_deck_access(path: Path, slug: str) -> tuple[dict, int] | None:
+    with connection(path) as db:
+        row = _lookup_deck(db, slug)
+    return (_deck(row), row["password_version"]) if row is not None else None
+
+
+def get_post_deck(path: Path, post_id: int) -> tuple[dict, int] | None:
+    if not 0 < post_id <= 2**63 - 1:
+        return None
+    with connection(path) as db:
+        row = db.execute(
+            "SELECT d.* FROM posts p JOIN decks d ON p.deck_id = d.id "
+            "WHERE p.id = ? AND d.archived = 0",
+            (post_id,),
+        ).fetchone()
+    return (_deck(row), row["password_version"]) if row is not None else None
 
 
 def create_deck(path: Path, name: str, description: str = "") -> str:
@@ -170,6 +189,16 @@ def delete_deck(path: Path, deck_slug: str) -> None:
             raise DeckNotFound()
         if deck["id"] == DEFAULT_DECK_ID:
             raise ProtectedDeck("The default deck can’t be deleted.")
+        if (
+            deck["password_hash"] is not None
+            and db.execute(
+                "SELECT 1 FROM posts WHERE deck_id = ? LIMIT 1", (deck["id"],)
+            ).fetchone()
+        ):
+            raise ProtectedDeck(
+                "Make this deck public before moving its notices to the default deck."
+            )
+        db.execute("DELETE FROM deck_grants WHERE deck_id = ?", (deck["id"],))
         db.execute(
             "UPDATE posts SET deck_id = ? WHERE deck_id = ?",
             (DEFAULT_DECK_ID, deck["id"]),
@@ -178,27 +207,38 @@ def delete_deck(path: Path, deck_slug: str) -> None:
 
 
 def list_posts(
-    path: Path, deck_id: int = DEFAULT_DECK_ID, *, newest_first: bool = False
+    path: Path,
+    deck_id: int = DEFAULT_DECK_ID,
+    *,
+    newest_first: bool = False,
+    version: int | None = None,
 ) -> list[dict]:
     order = (
         "p.created_at DESC, p.id DESC"
         if newest_first
         else "p.pinned DESC, p.created_at DESC, p.id DESC"
     )
+    protection_check = " AND d.password_version = ?" if version is not None else ""
+    params = (deck_id, version) if version is not None else (deck_id,)
     with connection(path) as db:
         rows = db.execute(
-            POST_SELECT + f"WHERE d.id = ? AND d.archived = 0 ORDER BY {order} LIMIT 50",
-            (deck_id,),
+            POST_SELECT
+            + f"WHERE d.id = ? AND d.archived = 0{protection_check} ORDER BY {order} LIMIT 50",
+            params,
         ).fetchall()
     now = int(time.time())
     return [_post(row, now) for row in rows]
 
 
-def get_post(path: Path, post_id: int) -> dict | None:
+def get_post(path: Path, post_id: int, *, access: tuple[int, int] | None = None) -> dict | None:
     if not 0 < post_id <= 2**63 - 1:
         return None
+    protection_check = " AND d.id = ? AND d.password_version = ?" if access else ""
     with connection(path) as db:
-        row = db.execute(POST_SELECT + "WHERE p.id = ? AND d.archived = 0", (post_id,)).fetchone()
+        row = db.execute(
+            POST_SELECT + "WHERE p.id = ? AND d.archived = 0" + protection_check,
+            (post_id, *access) if access else (post_id,),
+        ).fetchone()
     return _post(row, int(time.time())) if row else None
 
 

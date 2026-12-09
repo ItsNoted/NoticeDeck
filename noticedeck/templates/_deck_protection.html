@@ -1,0 +1,26 @@
+<details class="deck-protection"{% if protecting_deck == card.slug %} open{% endif %}>
+  <summary class="deck-action deck-action-muted" aria-label="Password settings for {{ card.name }}">Password</summary>
+  {% if protecting_deck == card.slug and protection_error %}
+  <p class="form-error" role="alert">{{ protection_error }}</p>
+  {% endif %}
+  <form method="post" action="/admin/decks/{{ card.slug }}/protection">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="action" value="set">
+    <label for="protect-{{ card.slug }}">{{ 'New deck password' if card.is_protected else 'Deck password' }}</label>
+    <p class="protection-note" id="protect-hint-{{ card.slug }}">Use at least 10 characters. Anyone with the password can unlock this deck. Protected notices aren't available through RSS.</p>
+    <input id="protect-{{ card.slug }}" name="password" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" minlength="10" maxlength="256" aria-describedby="protect-hint-{{ card.slug }}" required>
+    <button class="primary-button" type="submit">{{ 'Replace password' if card.is_protected else 'Protect deck' }}</button>
+  </form>
+  {% if card.is_protected %}
+  <form class="make-public" method="post" action="/admin/decks/{{ card.slug }}/protection">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="action" value="remove">
+    <p class="protection-note" id="public-note-{{ card.slug }}">Removing the password makes existing and future notices public, including through RSS.</p>
+    <label class="delete-confirm" for="public-{{ card.slug }}">
+      <input id="public-{{ card.slug }}" name="confirm_public" type="checkbox" value="yes" aria-describedby="public-note-{{ card.slug }}" required>
+      <span>I understand this makes the deck public</span>
+    </label>
+    <button class="primary-button" type="submit">Make public</button>
+  </form>
+  {% endif %}
+</details>

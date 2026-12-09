@@ -1,0 +1,24 @@
+.unlock-decks { margin: -.35rem 0 .9rem; }
+.unlock-kicker {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  margin: 0 0 .45rem;
+  color: var(--muted);
+  font: .75rem/1.35 ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+.unlock-kicker svg { flex: 0 0 auto; }
+#unlock-title { overflow-wrap: anywhere; }
+
+.deck-card-indicators { display: flex; flex-wrap: wrap; gap: .35rem .55rem; }
+.deck-protection[open] { flex-basis: 100%; }
+.deck-protection form { display: grid; gap: .35rem; margin-top: .45rem; }
+.deck-protection label, .protection-note { color: var(--body); font-size: .81rem; }
+.protection-note { margin: 0; }
+.deck-protection input[type="password"] {
+  min-width: 0; width: 100%; border: 1px solid var(--line); border-radius: .45rem;
+  background: var(--panel); color: var(--text); padding: .55rem .65rem; font: inherit;
+}
+.deck-protection .make-public { border-top: 1px solid var(--line); padding-top: .65rem; }
+
+.deck-nav-lock { vertical-align: -.15em; margin-inline-end: .15rem; }
