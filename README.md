@@ -6,7 +6,7 @@
 
 NoticeDeck is a notice feed for teams and communities. Share a link or QR code so people can read announcements without joining a chat or creating an account. Only people who publish need to sign in.
 
-[Try the read-only demo](https://itsnoted.github.io/NoticeDeck/) · [Preview the admin grid](https://itsnoted.github.io/NoticeDeck/demo/admin/)
+[Explore the demo examples](https://itsnoted.github.io/NoticeDeck/demo/) · [Preview the admin grid](https://itsnoted.github.io/NoticeDeck/demo/admin/)
 
 ## Features
 
