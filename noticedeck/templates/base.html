@@ -17,7 +17,7 @@
   <link rel="apple-touch-icon" href="{{ team_logo_url or '/static/pwa-192.png' }}">
   {% endif %}
   <script src="/static/theme.js"></script>
-  <link rel="stylesheet" href="/static/site.css">
+  <link rel="stylesheet" href="{{ css_urls['site.css'] }}">
   <script src="/static/relative-time.js" defer></script>
   {% block head_assets %}{% endblock %}
 </head>

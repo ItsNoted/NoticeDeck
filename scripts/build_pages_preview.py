@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader, select_autoescape
 
+from noticedeck.assets import stylesheet_urls
 from noticedeck.flyers import render_flyer
 from noticedeck.rss import render_rss
 
@@ -726,7 +727,7 @@ def preview_environment():
     )
     if count != 1:
         raise ValueError("The base template no longer has the preview footer insertion point")
-    return Environment(
+    env = Environment(
         loader=ChoiceLoader(
             [
                 DictLoader({"base.html": base}),
@@ -735,6 +736,8 @@ def preview_environment():
         ),
         autoescape=select_autoescape(("html",)),
     )
+    env.globals["css_urls"] = stylesheet_urls(SOURCE / "static")
+    return env
 
 
 def relative_links(html, prefix, ages, board_path=""):
@@ -754,7 +757,7 @@ def relative_links(html, prefix, ages, board_path=""):
             path = path.rstrip("/") + "/"
         return f'href="{prefix}{path}{match[2] or ""}"'
 
-    html = re.sub(r'href="/([^"#?]*)(#[^"]*)?"', link, html)
+    html = re.sub(r'href="/([^"#?]*)([?#][^"]*)?"', link, html)
     html = html.replace('src="/static/', f'src="{prefix}static/')
     for date, age in ages.items():
         html = html.replace(f'datetime="{date}"', f'datetime="{date}" data-preview-age="{age}"')
@@ -1073,6 +1076,8 @@ def main():
         r'aria-current="page">\s*<svg.+?</svg>\s*<span>Notices</span>', sample_notices, re.DOTALL
     )
     assert 'class="page-shell admin-shell' in sample_notices
+    assert re.search(r'/admin-shell\.css\?v=[a-f0-9]{16}"', sample_notices)
+    assert re.search(r'/site\.css\?v=[a-f0-9]{16}"', index.read_text())
     assert 'class="page-shell admin-shell' not in index.read_text()
     assert "Edit or delete" in sample_notices and 'id="published"' in sample_notices
     sample_composer = (OUTPUT / "demo/admin/decks/general/index.html").read_text()
