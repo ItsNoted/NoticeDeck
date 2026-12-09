@@ -6,6 +6,8 @@ import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
+from .flyers import public_base_url
+
 MAX_TEAM_NAME_LENGTH = 64
 MAX_TEAM_LOGO_BYTES = 512 * 1024
 
@@ -16,6 +18,7 @@ class Settings:
     cookie_secure: bool = True
     team_name: str = "NoticeDeck"
     team_logo_file: Path | None = None
+    public_url: str | None = None
 
     def __post_init__(self) -> None:
         team_name = self.team_name.strip() or "NoticeDeck"
@@ -24,6 +27,11 @@ class Settings:
         ):
             raise ValueError("NOTICEDECK_TEAM_NAME must be at most 64 characters without controls")
         object.__setattr__(self, "team_name", team_name)
+        if self.public_url is not None:
+            try:
+                object.__setattr__(self, "public_url", public_base_url(self.public_url))
+            except ValueError as error:
+                raise ValueError(f"NOTICEDECK_PUBLIC_URL is invalid: {error}") from error
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -36,6 +44,7 @@ class Settings:
             cookie_secure=secure == "true",
             team_name=os.environ.get("NOTICEDECK_TEAM_NAME", "NoticeDeck"),
             team_logo_file=Path(logo_file) if logo_file else None,
+            public_url=os.environ.get("NOTICEDECK_PUBLIC_URL", "").strip() or None,
         )
 
 

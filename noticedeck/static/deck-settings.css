@@ -44,3 +44,5 @@
 .deck-setting .make-public { border-top: 1px solid var(--line); padding-top: .65rem; }
 
 .deck-card-count { font-variant-numeric: tabular-nums; }
+
+.deck-flyer-actions { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .55rem; }

@@ -3,10 +3,11 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Form, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 
 from .. import posts as notices
 from ..deck_security import change_protection
+from ..flyers import deck_public_url, public_base_url, render_flyer
 from ..security import (
     COOKIE_NAME,
     DEFAULT_PASSWORD,
@@ -182,6 +183,7 @@ def _admin_grid(request: Request, csrf: str, *, status: int = 200, **context):
         status=status,
         decks=decks,
         default_deck=default_deck,
+        flyers_available=True,
         csrf=csrf,
         **(fields | context),
     )
@@ -254,6 +256,36 @@ def compose(request: Request, deck_slug: str):
     if deck["slug"] != deck_slug:
         return _redirect(f"/admin/decks/{deck['slug']}")
     return _composer(request, session.csrf, deck)
+
+
+@router.get("/admin/decks/{deck_slug}/flyer.{file_type}")
+def download_flyer(request: Request, deck_slug: str, file_type: str):
+    _, redirect = _admin_access(request)
+    if redirect is not None:
+        return redirect
+    media_type = {"pdf": "application/pdf", "png": "image/png"}.get(file_type)
+    if media_type is None:
+        raise HTTPException(status_code=404, detail="Flyer format not found")
+    deck = _get_deck(request, deck_slug)
+    settings = request.app.state.settings
+    try:
+        base = settings.public_url or public_base_url(str(request.base_url))
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400, detail="Configure a valid NoticeDeck public URL."
+        ) from error
+    url = deck_public_url(base, slug=deck["slug"], is_default=deck["is_default"])
+    data = render_flyer(
+        name=deck["name"], url=url, protected=deck["is_protected"], file_type=file_type
+    )
+    return Response(
+        data,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="noticedeck-{deck["slug"]}-flyer.{file_type}"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @router.post("/admin/decks/{deck_slug}/rename")
