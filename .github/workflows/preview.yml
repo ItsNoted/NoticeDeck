@@ -23,7 +23,7 @@ jobs:
       - run: python -m pip install '.[dev]'
       - run: python -m pytest -q
       - run: python -m ruff check noticedeck tests scripts
-      - run: node --test tests/*.cjs
+      - run: for file in noticedeck/static/*.js; do node --check "$file"; done
       - run: python -m scripts.build_pages_preview
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

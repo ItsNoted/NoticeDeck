@@ -15,6 +15,8 @@ def test_public_chrome_on_feed_and_notice(tmp_path):
             page = client.get(path)
             assert page.status_code == 200
             assert 'aria-label="Phone alerts"' in page.text
+            assert 'visit-marker' not in page.text
+            assert 'data-visit-' not in page.text
             assert "Push notifications aren’t available yet." in page.text
             assert 'href="/notifications"' in page.text
             assert "Test team" in page.text

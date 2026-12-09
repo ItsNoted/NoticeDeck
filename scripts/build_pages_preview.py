@@ -180,11 +180,7 @@ def relative_links(html, prefix, ages):
     html = html.replace('src="/static/', f'src="{prefix}static/')
     for date, age in ages.items():
         html = html.replace(f'datetime="{date}"', f'datetime="{date}" data-preview-age="{age}"')
-    return html.replace(
-        "data-visit-feed",
-        'data-visit-feed data-preview-cutoff-seconds="3600"',
-        1,
-    )
+    return html
 
 
 class PreviewHTML(HTMLParser):
@@ -323,7 +319,7 @@ def main():
     assert "For demonstration only." in locked.read_text()
     assert not (locked.parent / "rss.xml").exists()
     assert "For demonstration only." in index.read_text()
-    assert "data-preview-cutoff-seconds" in index.read_text()
+    assert "data-visit-" not in index.read_text()
     print(f"Validated {len(pages)} static preview pages.")
 
 
