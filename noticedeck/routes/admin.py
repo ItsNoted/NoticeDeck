@@ -437,13 +437,13 @@ def publish(
     deck = _get_deck(request, selected_slug)
     title, body = title.strip(), body.strip()
     should_pin = pinned.lower() in {"on", "true", "1", "yes"}
-    if not (1 <= len(title) <= 140 and 1 <= len(body) <= 4000):
+    if not (1 <= len(title) <= 140 and len(body) <= 4000):
         return _composer(
             request,
             session.csrf,
             deck,
             status=400,
-            error="Add a title (up to 140 characters) and a notice (up to 4,000 characters).",
+            error="Enter alert text (up to 140 characters). Details can be up to 4,000 characters.",
             draft_title=title[:140],
             draft_body=body[:4000],
             draft_pinned=should_pin,

@@ -297,3 +297,5 @@ a:hover { text-decoration-thickness: 2px; }
   cursor: pointer; font-size: .82rem; color: var(--text);
 }
 .delete-confirm input { flex: 0 0 auto; width: 1rem; height: 1rem; margin: 0; accent-color: var(--danger); }
+
+.field-hint { margin: -.25rem 0 .3rem; color: var(--muted); font-size: .82rem; }

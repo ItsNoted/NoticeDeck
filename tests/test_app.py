@@ -145,10 +145,14 @@ def test_forced_change_revokes_setup_and_allows_publishing(client, tmp_path):
     page = client.get("/").text
     assert page.index("Pinned notice") < page.index("Newer unpinned")
     assert "<script>alert" not in page
-    assert "&lt;script&gt;" in page
+    assert "&lt;script&gt;" not in page
+    assert "Newer update" not in page
+    assert "Newer update" in client.get("/posts/2").text
     assert re.search(r'<time\b[^>]+datetime="[^"]+Z"', page)
     assert re.search(r"\b\d+s ago\b", page)
-    assert "Pinned notice" in client.get("/posts/1").text
+    pinned_page = client.get("/posts/1").text
+    assert "Pinned notice" in pinned_page and "&lt;script&gt;" in pinned_page
+    assert "<script>alert" not in pinned_page
     assert client.get("/posts/9223372036854775808").status_code == 404
 
     assert client.post("/logout", data={"csrf": token}).headers["Location"] == "/"
@@ -193,3 +197,30 @@ def test_password_is_stored_as_a_salted_hash(client):
     password_hash = get_admin(client.app.state.db_path)["password_hash"]
     assert DEFAULT not in password_hash
     assert verify_password(DEFAULT, password_hash)
+
+
+def test_alert_can_be_published_without_details(client, tmp_path):
+    assert claim(client, tmp_path).headers["Location"] == "/admin"
+    composer = client.get("/admin/decks/general")
+    token = csrf(composer)
+    assert "Alert text" in composer.text
+    assert "More details (optional)" in composer.text
+    assert (
+        client.post(
+            "/admin/posts", data={"csrf": token, "title": " ", "body": "Detail only"}
+        ).status_code
+        == 400
+    )
+    assert (
+        client.post(
+            "/admin/posts", data={"csrf": token, "title": "Valid alert", "body": "a" * 4001}
+        ).status_code
+        == 400
+    )
+    published = client.post("/admin/posts", data={"csrf": token, "title": "Alert only"})
+    assert published.headers["Location"] == "/admin"
+    feed = client.get("/").text
+    assert '<a href="/posts/1">Alert only</a>' in feed
+    detail = client.get("/posts/1").text
+    assert "<h1>Alert only</h1>" in detail
+    assert 'class="notice-body"' not in detail

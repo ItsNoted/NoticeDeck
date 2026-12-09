@@ -16,6 +16,6 @@
   {% else %}
   <h2><a href="/posts/{{ post.id }}">{{ post.title }}</a></h2>
   {% endif %}
-  <p class="notice-body">{{ post.body }}</p>
+  {% if standalone and post.body %}<p class="notice-body">{{ post.body }}</p>{% endif %}
 </article>
 {%- endmacro %}
