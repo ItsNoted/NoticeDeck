@@ -86,13 +86,105 @@ SAMPLES = (
 )
 
 
-def make_fixture():
-    specs = (
-        ("General", "general", "Campus events and shared club updates."),
-        ("Game Club", "game-club", "Game nights, open seats, and campus tournaments."),
-        ("Film Club", "film-club", "Screenings and student film projects."),
-        ("Club Officers", "club-officers", ""),
-    )
+NEIGHBORHOOD_PATH = "examples/neighborhood"
+NEIGHBORHOOD_SAMPLES = (
+    (
+        1,
+        "neighborhood",
+        "Saturday cleanup starts at 10",
+        "Meet at the park shelter. We’ll have bags and gloves. An hour of help is plenty.",
+        True,
+        75,
+    ),
+    (
+        2,
+        "neighborhood",
+        "Garden watering sign-up is open",
+        "Pick a week on the clipboard by the garden gate. The hose is in the tool shed.",
+        False,
+        1800,
+    ),
+    (
+        3,
+        "neighborhood",
+        "December meeting moved to the library",
+        "Same time, 7 p.m. on Tuesday. Use the side entrance and look for the Oak Room.",
+        False,
+        10800,
+    ),
+    (
+        4,
+        "neighborhood",
+        "Lost mittens are at the park shelter",
+        "A pair of blue kids’ mittens was left by the swings. They’re on the shelter noticeboard.",
+        False,
+        172800,
+    ),
+)
+
+
+ATHLETICS_PATH = "examples/athletics"
+ATHLETICS_SAMPLES = (
+    (
+        1,
+        "general",
+        "Saturday games use the east entrance",
+        "The main entrance is closed for maintenance. The east gate opens 30 minutes before play.",
+        True,
+        90,
+    ),
+    (
+        2,
+        "general",
+        "Fall sports photos are ready to pick up",
+        "Check in with the athletics office after school this week if you ordered a print.",
+        False,
+        4100,
+    ),
+    (
+        3,
+        "football",
+        "Friday kickoff moved to 6:30",
+        "Kickoff is a half hour earlier than planned. Gates open at 5:45.",
+        True,
+        650,
+    ),
+    (
+        4,
+        "football",
+        "Team bus leaves at 4:15 on Thursday",
+        "Meet by the west lot by 4. Bring your equipment and a refillable water bottle.",
+        False,
+        7500,
+    ),
+    (
+        5,
+        "volleyball",
+        "Volleyball practice moves indoors today",
+        "Meet in the main gym at 4 instead of the outdoor courts. Bring indoor shoes.",
+        True,
+        340,
+    ),
+    (
+        6,
+        "volleyball",
+        "JV match starts after the varsity game",
+        "Warmups start as soon as the court clears. Plan to arrive by 5:30.",
+        False,
+        86000,
+    ),
+)
+
+
+CAMPUS_DECKS = (
+    ("General", "general", "Campus events and shared club updates."),
+    ("Game Club", "game-club", "Game nights, open seats, and campus tournaments."),
+    ("Film Club", "film-club", "Screenings and student film projects."),
+    ("Club Officers", "club-officers", ""),
+)
+
+
+def make_fixture(specs=CAMPUS_DECKS, samples=SAMPLES):
     decks = [
         {
             "id": i,
@@ -112,7 +204,7 @@ def make_fixture():
     now = datetime(2026, 12, 9, tzinfo=UTC)
     posts = []
     ages = {}
-    for key, slug, title, body, pinned, seconds in SAMPLES:
+    for key, slug, title, body, pinned, seconds in samples:
         date = (now - timedelta(seconds=seconds)).isoformat().replace("+00:00", "Z")
         deck = by_slug[slug]
         if deck["is_protected"]:
@@ -148,7 +240,11 @@ def preview_environment():
     # This footer addition only exists on the design review site.
     base, count = re.subn(
         r"{% block footer_actions %}.*?{% endblock %}",
-        '<span><a href="/admin">Admin preview</a> · Sample notices</span>',
+        "{% if example_demo|default(false) %}"
+        '<span><a href="/demo/">Demo boards</a> · Sample notices</span>'
+        "{% elif not gallery_demo|default(false) %}"
+        '<span><a href="/demo/">Demo boards</a> · <a href="/admin">Admin preview</a> · Sample notices</span>'
+        "{% endif %}",
         base,
         count=1,
         flags=re.DOTALL,
@@ -166,11 +262,15 @@ def preview_environment():
     )
 
 
-def relative_links(html, prefix, ages):
+def relative_links(html, prefix, ages, board_path=""):
     def link(match):
         path = match[1]
         if path == "":
-            return f'href="{prefix}"'
+            return f'href="{prefix}{board_path + "/" if board_path else ""}"'
+        if board_path and (
+            path in {"rss.xml", "notifications"} or path.startswith(("posts/", "decks/"))
+        ):
+            path = f"{board_path}/{path}"
         if path == "admin" or path.startswith("admin/decks/"):
             path = "demo/" + path
         if not path.startswith("static/") and not path.endswith(".xml"):
@@ -238,12 +338,12 @@ def main():
         "default_deck": general,
     }
 
-    def render(name, output, **context):
+    def render(name, output, *, board_path="", sample_ages=ages, **context):
         path = OUTPUT / output / "index.html"
         path.parent.mkdir(parents=True, exist_ok=True)
         prefix = "../" * len(Path(output).parts) or "./"
-        html = env.get_template(name + ".html").render(**common, **context)
-        path.write_text(relative_links(html, prefix, ages))
+        html = env.get_template(name + ".html").render(**(common | context))
+        path.write_text(relative_links(html, prefix, sample_ages, board_path))
         return path
 
     def render_deck(deck, path):
@@ -276,6 +376,7 @@ def main():
     index = render_deck(general, "")
     pages = [
         index,
+        render("demo_gallery", "demo", gallery_demo=True),
         render("notifications", "notifications"),
         render("admin", "demo/admin", renaming_deck=None, deleting_deck=None, error=None),
     ]
@@ -317,6 +418,65 @@ def main():
             )
         )
 
+    def render_example(board_path, team_name, specs, samples):
+        example_decks, example_posts, example_ages = make_fixture(specs, samples)
+        default_deck = example_decks[0]
+        example_context = {
+            "board_path": board_path,
+            "sample_ages": example_ages,
+            "team_name": team_name,
+            "example_demo": True,
+            "decks": example_decks,
+            "default_deck": default_deck,
+        }
+        pages.append(render("notifications", f"{board_path}/notifications", **example_context))
+        for deck in example_decks:
+            route = board_path if deck["is_default"] else f"{board_path}/decks/{deck['slug']}"
+            deck_posts = [post for post in example_posts if post["deck_id"] == deck["id"]]
+            page = render(
+                "feed", route, deck=deck, active_deck=deck, posts=deck_posts, **example_context
+            )
+            pages.append(page)
+            for post in deck_posts:
+                pages.append(
+                    render(
+                        "post",
+                        f"{board_path}/posts/{post['id']}",
+                        post=post,
+                        deck=deck,
+                        active_deck=deck,
+                        **example_context,
+                    )
+                )
+            deck_url = f"{PAGES}{route}/"
+            (page.parent / "rss.xml").write_bytes(
+                render_rss(
+                    deck
+                    | {"description": f"Fictional NoticeDeck demo notices. {deck['description']}"},
+                    deck_posts,
+                    feed_url=f"{deck_url}rss.xml",
+                    deck_url=deck_url,
+                    item_url=lambda pid: f"{PAGES}{board_path}/posts/{pid}/",
+                )
+            )
+
+    render_example(
+        NEIGHBORHOOD_PATH,
+        "Neighborhood Association",
+        (("Neighborhood Association", "neighborhood", "Notices from the neighborhood."),),
+        NEIGHBORHOOD_SAMPLES,
+    )
+    render_example(
+        ATHLETICS_PATH,
+        "High School Athletics",
+        (
+            ("General", "general", "General updates for student athletes and families."),
+            ("Football", "football", "Football team announcements."),
+            ("Volleyball", "volleyball", "Volleyball team announcements."),
+        ),
+        ATHLETICS_SAMPLES,
+    )
+
     copy_assets()
     for deck in decks:
         route = "" if deck["is_default"] else f"decks/{deck['slug']}/"
@@ -338,7 +498,7 @@ def main():
         '<!doctype html><html lang="en"><meta charset="utf-8">'
         '<meta name="robots" content="noindex, nofollow">'
         '<meta http-equiv="refresh" content="0; url=../game-club/">'
-        '<title>Game Club · NoticeDeck</title>'
+        "<title>Game Club · NoticeDeck</title>"
         '<p><a href="../game-club/">Continue to Game Club</a></p></html>'
     )
     (old / "rss.xml").write_bytes((OUTPUT / "decks/game-club/rss.xml").read_bytes())
@@ -357,6 +517,25 @@ def main():
     assert not (locked.parent / "rss.xml").exists()
     assert "For demonstration only." in index.read_text()
     assert "data-preview-cutoff-seconds" in index.read_text()
+    neighborhood_html = (OUTPUT / NEIGHBORHOOD_PATH / "index.html").read_text()
+    assert "Saturday cleanup starts at 10" in neighborhood_html
+    assert "Club fair" not in neighborhood_html and "Game Club" not in neighborhood_html
+    assert 'href="../../examples/neighborhood/posts/1/"' in neighborhood_html
+    assert 'href="../../examples/neighborhood/rss.xml"' in neighborhood_html
+    gallery = (OUTPUT / "demo/index.html").read_text()
+    assert all(
+        f'href="{link}"' in gallery
+        for link in ("../", "../examples/neighborhood/", "../examples/athletics/")
+    )
+    football = (OUTPUT / ATHLETICS_PATH / "decks/football/index.html").read_text()
+    volleyball = (OUTPUT / ATHLETICS_PATH / "decks/volleyball/index.html").read_text()
+    assert (
+        "Friday kickoff moved to 6:30" in football and "Volleyball practice moves" not in football
+    )
+    assert (
+        "Volleyball practice moves indoors today" in volleyball
+        and "Friday kickoff moved" not in volleyball
+    )
     print(f"Validated {len(pages)} static preview pages.")
 
 
