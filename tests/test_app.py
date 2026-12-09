@@ -1,8 +1,10 @@
 import re
 import stat
+from io import BytesIO
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from noticedeck.app import create_app
 from noticedeck.posts import relative_time
@@ -224,3 +226,72 @@ def test_alert_can_be_published_without_details(client, tmp_path):
     detail = client.get("/posts/1").text
     assert "<h1>Alert only</h1>" in detail
     assert 'class="notice-body"' not in detail
+
+
+def test_site_settings_update_name_and_icon_without_docker(tmp_path):
+    config = Settings(data_dir=tmp_path, team_name="Configured fallback")
+    png = BytesIO()
+    Image.new("RGBA", (42, 42), (30, 70, 150, 255)).save(png, format="PNG")
+    with TestClient(create_app(config), base_url=HTTPS, follow_redirects=False) as client:
+        assert client.get("/admin/settings").headers["Location"] == "/login"
+        assert client.post("/admin/settings", data={"site_name": "Untrusted"}).status_code == 303
+        assert claim(client, tmp_path).headers["Location"] == "/admin"
+        assert 'href="/admin/settings"' in client.get("/admin").text
+        page = client.get("/admin/settings")
+        assert "Site name" in page.text and "Site icon" in page.text
+        token = csrf(page)
+        assert (
+            client.post("/admin/settings", data={"csrf": "bad", "site_name": "Invalid"}).status_code
+            == 403
+        )
+        assert (
+            client.post(
+                "/admin/settings",
+                data={"csrf": token, "site_name": "Invalid"},
+                files={"site_logo": ("fake.svg", b"<svg/>", "image/svg+xml")},
+            ).status_code
+            == 400
+        )
+        assert (
+            client.post(
+                "/admin/settings",
+                data={"csrf": token, "site_name": "Invalid"},
+                files={"site_logo": ("large.png", b"x" * (540 * 1024), "image/png")},
+            ).status_code
+            == 400
+        )
+        assert "Configured fallback" in client.get("/").text
+        saved = client.post(
+            "/admin/settings",
+            data={"csrf": token, "site_name": "Riverside & Friends"},
+            files={"site_logo": ("board.png", png.getvalue(), "image/png")},
+        )
+        assert saved.headers["Location"] == "/admin/settings?saved=1"
+        home = client.get("/")
+        assert "Riverside &amp; Friends" in home.text
+        link = re.search(r'rel="icon" href="(/team-logo\?v=[0-9a-f]+)"', home.text)
+        assert link and f'src="{link[1]}"' in home.text
+        cached = client.get(link[1])
+        assert cached.headers["content-type"] == "image/webp"
+        assert Image.open(BytesIO(cached.content)).size == (42, 42)
+        assert (
+            client.post(
+                "/admin/settings", data={"csrf": token, "site_name": "Riverside Board"}
+            ).status_code
+            == 303
+        )
+        assert client.get(link[1]).content == cached.content
+    with TestClient(create_app(config), base_url=HTTPS, follow_redirects=False) as client:
+        assert "Riverside Board" in client.get("/").text
+        assert client.get(link[1]).content == cached.content
+        assert signin(client, password=REPLACEMENT).status_code == 303
+        token = csrf(client.get("/admin/settings"))
+        assert (
+            client.post(
+                "/admin/settings",
+                data={"csrf": token, "site_name": "Library", "remove_logo": "true"},
+            ).status_code
+            == 303
+        )
+        assert 'rel="icon" href="/static/icon.svg"' in client.get("/").text
+        assert client.get("/team-logo").status_code == 404

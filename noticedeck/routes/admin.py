@@ -4,8 +4,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile
 
 from .. import posts as notices
+from ..branding import branding_context, safe_uploaded_logo, save_branding
 from ..deck_security import change_protection
 from ..flyers import deck_public_url, public_base_url, render_flyer
 from ..security import (
@@ -25,6 +28,7 @@ from ..security import (
     valid_csrf,
     verify_password,
 )
+from ..settings import MAX_TEAM_LOGO_BYTES, Settings
 from .common import active_session, render, set_cookie
 
 router = APIRouter(include_in_schema=False)
@@ -209,6 +213,88 @@ def _composer(request: Request, csrf: str, deck: dict, *, status: int = 200, **c
         posts=notices.list_posts(path, deck["id"]),
         **(fields | context),
     )
+
+
+def _site_settings(request: Request, csrf: str, *, error=None, draft=None):
+    state = request.app.state
+    name, logo_url = branding_context(state.db_path, state.settings, state.team_logo is not None)
+    return render(
+        request,
+        "site_settings.html",
+        status=400 if error else 200,
+        csrf=csrf,
+        current_site_name=name if draft is None else draft[:64],
+        current_logo_url=logo_url,
+        error=error,
+        saved=request.query_params.get("saved") == "1",
+    )
+
+
+@router.get("/admin/settings")
+def site_settings(request: Request):
+    session, redirect = _admin_access(request)
+    if redirect is not None:
+        return redirect
+    assert session is not None
+    return _site_settings(request, session.csrf)
+
+
+@router.post("/admin/settings")
+async def update_site_settings(request: Request):
+    session, redirect = _admin_access(request)
+    if redirect is not None:
+        return redirect
+    assert session is not None
+    # Enforce a total multipart bound, including chunked requests and discarded fields.
+    data = bytearray()
+    limit = MAX_TEAM_LOGO_BYTES + 16 * 1024
+    async for chunk in request.stream():
+        if len(data) + len(chunk) > limit:
+            return _site_settings(
+                request, session.csrf, error="Choose an image no larger than 512 KiB."
+            )
+        data.extend(chunk)
+
+    async def receive():
+        return {"type": "http.request", "body": bytes(data), "more_body": False}
+
+    payload = Request(request.scope, receive)
+    async with payload.form(max_files=1, max_fields=5) as form:
+        csrf = form.get("csrf", "")
+        _require_csrf(session, csrf if isinstance(csrf, str) else "")
+        raw_name = form.get("site_name", "")
+        name = raw_name.strip() if isinstance(raw_name, str) else ""
+        upload = form.get("site_logo")
+        remove = form.get("remove_logo") == "true"
+        try:
+            if not name:
+                return _site_settings(request, session.csrf, error="Enter a site name.", draft="")
+            name = Settings(team_name=name).team_name
+        except ValueError:
+            return _site_settings(
+                request,
+                session.csrf,
+                error="Use up to 64 characters without control characters for the site name.",
+                draft=name,
+            )
+        has_upload = isinstance(upload, UploadFile) and bool(upload.filename)
+        if remove and has_upload:
+            return _site_settings(
+                request,
+                session.csrf,
+                error="Choose a new icon or remove the old one, not both.",
+                draft=name,
+            )
+        icon = None
+        if isinstance(upload, UploadFile) and has_upload:
+            try:
+                icon = await run_in_threadpool(
+                    safe_uploaded_logo, await upload.read(MAX_TEAM_LOGO_BYTES + 1)
+                )
+            except ValueError as exc:
+                return _site_settings(request, session.csrf, error=str(exc), draft=name)
+        await run_in_threadpool(save_branding, request.app.state.db_path, name, icon, remove=remove)
+    return _redirect("/admin/settings?saved=1")
 
 
 @router.get("/admin")

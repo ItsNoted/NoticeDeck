@@ -7,7 +7,11 @@
   <meta name="color-scheme" content="dark light">
   <meta name="description" content="Read the latest announcements from {{ board_name }}. No account needed.">
   <title>{% block title %}{{ board_name }}{% endblock %}</title>
+  {% if team_logo_url|default(none) %}
+  <link rel="icon" href="{{ team_logo_url }}">
+  {% else %}
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  {% endif %}
   <script src="/static/theme.js"></script>
   <link rel="stylesheet" href="/static/site.css">
   <script src="/static/relative-time.js" defer></script>

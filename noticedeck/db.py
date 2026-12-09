@@ -7,6 +7,15 @@ from contextlib import contextmanager
 from pathlib import Path
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS site_branding (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    name TEXT NOT NULL,
+    logo_mode TEXT NOT NULL DEFAULT 'inherit' CHECK (logo_mode IN ('inherit', 'none', 'custom')),
+    logo_hash TEXT,
+    logo BLOB,
+    CHECK ((logo_mode = 'custom' AND logo IS NOT NULL AND logo_hash IS NOT NULL) OR
+           (logo_mode <> 'custom' AND logo IS NULL AND logo_hash IS NULL))
+);
 CREATE TABLE IF NOT EXISTS admin (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     password_hash TEXT NOT NULL,

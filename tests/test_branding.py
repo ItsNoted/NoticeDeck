@@ -18,6 +18,7 @@ def test_default_header_and_no_logo_endpoint(tmp_path):
         page = client.get("/")
         assert 'class="brand-name">NoticeDeck<' in page.text
         assert 'class="brand-mark"' in page.text
+        assert 'rel="icon" href="/static/icon.svg"' in page.text
         assert "Powered by NoticeDeck" in page.text
         assert client.get("/team-logo").status_code == 404
 
@@ -37,6 +38,8 @@ def test_public_branding_uses_only_the_configured_logo(tmp_path):
         assert "Riverside &amp; &lt;Friends&gt;" in page.text
         assert "<Friends>" not in page.text
         assert 'src="/team-logo"' in page.text
+        assert 'rel="icon" href="/team-logo"' in page.text
+        assert 'rel="icon" href="/static/icon.svg"' not in page.text
         assert "Powered by NoticeDeck" in page.text
         response = client.get("/team-logo", params={"path": str(other_file)})
         assert response.content == PNG

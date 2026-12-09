@@ -7,6 +7,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from .branding import site_logo
 from .db import prepare_database
 from .routes import admin, public
 from .security import initialize_admin
@@ -48,13 +49,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @application.get("/team-logo", include_in_schema=False)
     def team_logo(request: Request) -> Response:
-        logo = request.app.state.team_logo
+        logo = site_logo(request.app.state.db_path, request.app.state.team_logo)
         if logo is None:
             raise HTTPException(status_code=404)
         data, media_type = logo
-        return Response(
-            data, media_type=media_type, headers={"Cache-Control": "public, max-age=300"}
-        )
+        return Response(data, media_type=media_type, headers={"Cache-Control": "no-cache"})
 
     @application.middleware("http")
     async def security_headers(request: Request, call_next):

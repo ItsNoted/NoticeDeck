@@ -714,10 +714,6 @@ def preview_environment():
         '<meta name="viewport"',
         '<meta name="robots" content="noindex, nofollow">\n  <meta name="viewport"',
     )
-    base = base.replace(
-        'href="/static/icon.svg"',
-        'href="{{ team_logo_url|default("/static/icon.svg", true) }}"',
-    )
     # This footer addition only exists on the design review site.
     base, count = re.subn(
         r"{% block footer_actions %}.*?{% endblock %}",
@@ -752,7 +748,7 @@ def relative_links(html, prefix, ages, board_path=""):
             path in {"rss.xml", "notifications"} or path.startswith(("posts/", "decks/"))
         ):
             path = f"{board_path}/{path}"
-        if path == "admin" or path.startswith("admin/decks/"):
+        if path in {"admin", "admin/settings"} or path.startswith("admin/decks/"):
             path = "demo/" + path
         if not path.startswith("static/") and not path.endswith(".xml"):
             path = path.rstrip("/") + "/"
@@ -879,6 +875,14 @@ def main():
         ),
         render("notifications", "notifications"),
         render("admin", "demo/admin", renaming_deck=None, deleting_deck=None, error=None),
+        render(
+            "site_settings",
+            "demo/admin/settings",
+            current_site_name=DEMO_BRANDS["campus"][0],
+            current_logo_url=brand_icon("campus"),
+            error=None,
+            saved=False,
+        ),
     ]
     for deck in decks:
         slug = deck["slug"]

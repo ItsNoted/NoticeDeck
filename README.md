@@ -20,7 +20,7 @@ NoticeDeck is a notice feed for teams and communities. Share a link or QR code s
 - Publish or pin a notice to a specific deck with the destination shown in the composer.
 - Turn RSS on or off per deck, or add a shared password. Decks are public by default.
 - Download a printable PDF or PNG flyer with a QR code for any deck.
-- Set a team name and logo. First sign-in requires a one-time setup code and a new password.
+- Change the site name and icon in Site Settings. First sign-in requires a one-time setup code and a new password.
 
 **Not available yet:** Real push notifications and subscriptions. The demo shows the opt-in design without asking for permission.
 
@@ -79,7 +79,11 @@ The header bell shows the deck choices and explains phone setup. Decks have sepa
 
 When Web Push is added, tapping an alert will open the original notice on the web, not the feed. The notification shows a short preview; the permanent notice page contains the complete message and is readable without an account.
 
-## Team branding
+## Site branding
+
+Sign in as admin and open **Site Settings** above the deck grid. Change the site name or upload an icon, then save. The icon appears in the header and browser tab. You can switch back to the default icon from the same page.
+
+Docker Compose can still supply starting defaults. Changes you save in Site Settings take precedence and persist in the data volume.
 
 Set `NOTICEDECK_TEAM_NAME` to the display name (up to 64 characters). To show a logo, set `NOTICEDECK_TEAM_LOGO_FILE` to a local PNG, JPEG, or WebP file up to 512 KiB. Without a custom logo, the default mark stays in place.
 

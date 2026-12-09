@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Site settings · {{ board_name }}{% endblock %}
+{% block layout_class %}narrow{% endblock %}
+{% block content %}
+  <a class="back-link" href="/admin">← All decks</a>
+  <section class="form-panel">
+    <h1>Site Settings</h1>
+    <p class="form-intro">Choose the name and icon people see on your board.</p>
+    {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+    {% if saved %}<p class="alert-status" role="status">Site branding saved.</p>{% endif %}
+    {% if design_preview|default(false) %}
+      <p class="alert-status">For demonstration only. Changes aren’t saved here.</p>
+      <div class="composer-preview-fields">
+        <span>Site name</span>
+        <div class="field-placeholder">{{ current_site_name }}</div>
+        <span>Site icon</span>
+        {% if current_logo_url %}<img class="brand-logo" src="{{ current_logo_url }}" width="40" height="40" alt="Current icon">{% endif %}
+        <div>Upload or remove a PNG, JPEG, or WebP icon on your own install.</div>
+      </div>
+    {% else %}
+      <form action="/admin/settings" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label for="site-name">Site name</label>
+        <input id="site-name" name="site_name" value="{{ current_site_name }}" required maxlength="64">
+        <label for="site-logo">Site icon</label>
+        {% if current_logo_url %}<img class="brand-logo" src="{{ current_logo_url }}" width="40" height="40" alt="Current icon">{% endif %}
+        <input id="site-logo" name="site_logo" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="site-logo-help">
+        <p class="field-hint" id="site-logo-help">PNG, JPEG, or WebP, up to 512 KiB and 1024 × 1024 pixels.</p>
+        {% if current_logo_url %}<label class="check-row"><input type="checkbox" name="remove_logo" value="true"> Use the default NoticeDeck icon</label>{% endif %}
+        <button class="primary-button" type="submit">Save branding</button>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}

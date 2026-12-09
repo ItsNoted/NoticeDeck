@@ -2,6 +2,7 @@
 
 from fastapi import Request
 
+from ..branding import branding_context
 from ..security import COOKIE_NAME, SESSION_LIFETIMES, Session, get_session
 
 
@@ -10,13 +11,17 @@ def active_session(request: Request) -> Session | None:
 
 
 def render(request: Request, name: str, *, status: int = 200, **context):
-    return request.app.state.templates.TemplateResponse(
+    state = request.app.state
+    team_name, team_logo_url = branding_context(
+        state.db_path, state.settings, state.team_logo is not None
+    )
+    return state.templates.TemplateResponse(
         request=request,
         name=name,
         context={
             "site_name": "NoticeDeck",
-            "team_name": request.app.state.settings.team_name,
-            "team_logo_url": "/team-logo" if request.app.state.team_logo is not None else None,
+            "team_name": team_name,
+            "team_logo_url": team_logo_url,
             **context,
         },
         status_code=status,
