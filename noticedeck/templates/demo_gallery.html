@@ -1,14 +1,63 @@
 {% extends "base.html" %}
-{% block title %}Demo boards · NoticeDeck{% endblock %}
+{% block title %}NoticeDeck · Announcements without the group chat{% endblock %}
 {% block head_assets %}<link rel="stylesheet" href="/static/demo-gallery.css">{% endblock %}
+{% block layout_class %}gallery-page{% endblock %}
 {% block footer_actions %}{% endblock %}
+{% macro feature(icon, title, description) %}
+  <li class="gallery-feature">
+    <span class="gallery-feature-icon">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        {% if icon == "bell" %}<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>
+        {% elif icon == "decks" %}<rect x="3" y="3" width="7" height="7" rx="1.3"/><rect x="14" y="3" width="7" height="7" rx="1.3"/><rect x="3" y="14" width="7" height="7" rx="1.3"/><rect x="14" y="14" width="7" height="7" rx="1.3"/>
+        {% elif icon == "qr" %}<path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h2v2h4v4h-2m-4-2v2m6-8v1M12 5v2m-7 5h2m5 0v2"/>
+        {% elif icon == "server" %}<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M12 7.5h5m-5 9h5"/>{% endif %}
+      </svg>
+    </span>
+    <div><h3>{{ title }}</h3><p>{{ description }}</p></div>
+  </li>
+{% endmacro %}
 {% block content %}
-  <div class="gallery-heading">
-    <p class="gallery-eyebrow">NoticeDeck / Live preview</p>
-    <h1>Pick a board to explore</h1>
-    <p>Know what’s happening without joining another group chat or scrolling a social feed.</p>
-  </div>
-  <h2 class="gallery-grid-title" id="example-boards">Example boards <span>Read-only</span></h2>
+  <section class="gallery-hero" aria-labelledby="gallery-title">
+    <div class="gallery-heading">
+      <p class="gallery-eyebrow">A notice board for your community</p>
+      <h1 id="gallery-title">Get the update.<br>Skip the chat.</h1>
+      <p>NoticeDeck gives schools and community groups one place to post announcements. When kickoff moves or the library closes early, people can find the update without digging through group chat replies or hoping it shows up in a social feed.</p>
+      <div class="gallery-actions">
+        <a class="gallery-cta" href="#example-boards">Explore the demo boards <span aria-hidden="true">↓</span></a>
+        <a class="gallery-source" href="https://github.com/ItsNoted/NoticeDeck">View on GitHub <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12 12 4M6 4h6v6"/></svg></a>
+      </div>
+    </div>
+    <aside class="gallery-example" aria-label="Example of a NoticeDeck alert">
+      <div class="gallery-example-brand">
+        <img src="/static/demo-brands/athletics.svg" width="36" height="36" alt="">
+        <div><strong>Eastmark High Ravens</strong><span>Football deck</span></div>
+        <span class="gallery-example-label">Sample</span>
+      </div>
+      <div class="gallery-example-post">
+        <div><span>Schedule change</span><span>12 min ago</span></div>
+        <strong><a href="/examples/athletics/posts/3/">Friday kickoff moved to 6:30</a></strong>
+        <span class="gallery-example-detail">The alert is short. Tap the notice for the full details.</span>
+      </div>
+      <p>One link to check. No account needed for public boards.</p>
+    </aside>
+  </section>
+
+  <section class="gallery-features" id="features" aria-labelledby="feature-title">
+    <p class="gallery-eyebrow">How it works</p>
+    <h2 id="feature-title">Built for announcements</h2>
+    <p>Post a quick update, give people the details when they need them, and let them choose what to follow.</p>
+    <ul class="gallery-feature-list">
+      {{ feature("decks", "Separate feeds for each group", "Give football and theater their own decks so families can follow the updates that affect them.") }}
+      {{ feature("bell", "Optional phone alerts", "Readers can opt in to browser push on a supported device. An alert opens the exact notice, where there’s room for more detail.") }}
+      {{ feature("qr", "Share a link or print a QR flyer", "Put a deck’s QR code on a handout or a bulletin board. Scanning it opens that deck directly.") }}
+      {{ feature("server", "Run it on your own server", "Set your own name and icon. Keep decks public or protect them with a password, and enable RSS where you want it.") }}
+    </ul>
+  </section>
+
+  <section class="gallery-boards" aria-labelledby="example-boards">
+    <p class="gallery-eyebrow">Live demo</p>
+    <h2 class="gallery-grid-title" id="example-boards" tabindex="-1">Pick a board to explore <span>Read-only</span></h2>
+    <p>Try a fictional community to see how its notices are organized. These examples don’t send alerts.</p>
   <ul class="gallery-grid" aria-labelledby="example-boards">
     <li>
       <a class="gallery-card gallery-campus" href="/">
@@ -95,4 +144,5 @@
       </a>
     </li>
   </ul>
+  </section>
 {% endblock %}
