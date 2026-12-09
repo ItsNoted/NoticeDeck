@@ -18,7 +18,7 @@ def test_public_chrome_on_feed_and_notice(tmp_path):
             assert "visit-marker" not in page.text
             assert "data-visit-" not in page.text
             assert 'data-push-preferences' in page.text
-            assert "Save phone alerts" in page.text
+            assert "Save notifications" in page.text
             assert "Phone alert setup help" in page.text
             assert 'src="/static/push.js?v=' in page.text
             assert 'href="/notifications"' in page.text
