@@ -3,6 +3,10 @@
 {% block title %}{{ post.title }} · NoticeDeck{% endblock %}
 {% block phone_alerts %}{% include "_phone_alerts.html" %}{% endblock %}
 {% block content %}
+  {% if deck and not deck.is_default %}
+  <a class="back-link" href="{{ deck.public_url|default('/decks/' ~ deck.slug) }}">← {{ deck.name }} updates</a>
+  {% else %}
   <a class="back-link" href="/">← All updates</a>
+  {% endif %}
   {{ notice(post, true) }}
 {% endblock %}

@@ -1,10 +1,29 @@
-"""Public notice queries, persistence, and presentation helpers."""
+"""Notice and deck storage, queries, and presentation helpers."""
 
+import hashlib
+import re
+import sqlite3
 import time
+import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
 
-from .db import connection
+from .db import DEFAULT_DECK_ID, connection
+
+MAX_DECK_NAME = 48
+MAX_DECK_DESCRIPTION = 160
+
+
+class DeckNotFound(ValueError):
+    """A requested deck no longer exists as a public deck."""
+
+
+class DeckConflict(ValueError):
+    """Another deck owns the requested name or URL."""
+
+
+class ProtectedDeck(ValueError):
+    """The default deck cannot be deleted."""
 
 
 def relative_time(timestamp: int, now: int | None = None) -> str:
@@ -13,6 +32,19 @@ def relative_time(timestamp: int, now: int | None = None) -> str:
         if age >= size:
             return f"{age // size}{unit} ago"
     return "0s ago"
+
+
+def normalize_deck_name(name: str) -> tuple[str, str, str]:
+    """Return a display name, uniqueness key, and URL-safe address."""
+    name = " ".join(name.split())
+    if not 1 <= len(name) <= MAX_DECK_NAME or not any(c.isalnum() for c in name):
+        raise ValueError("Use a deck name with 1–48 characters, including a letter or number.")
+    key = unicodedata.normalize("NFKC", name).casefold()
+    ascii_key = unicodedata.normalize("NFKD", key).encode("ascii", "ignore").decode()
+    slug = re.sub(r"[^a-z0-9]+", "-", ascii_key).strip("-")
+    if not slug:
+        slug = "deck-" + hashlib.sha256(key.encode()).hexdigest()[:16]
+    return name, key, slug
 
 
 def _post(row, now: int) -> dict:
@@ -24,13 +56,133 @@ def _post(row, now: int) -> dict:
         "pinned": bool(row["pinned"]),
         "created_at": datetime.fromtimestamp(timestamp, UTC).isoformat().replace("+00:00", "Z"),
         "relative_time": relative_time(timestamp, now),
+        "deck_id": row["deck_id"],
+        "deck_slug": row["deck_slug"],
+        "deck_name": row["deck_name"],
     }
 
 
-def list_posts(path: Path) -> list[dict]:
+def _deck(row) -> dict:
+    return {
+        "id": row["id"],
+        "name": row["name"],
+        "slug": row["slug"],
+        "description": row["description"],
+        "channel": f"deck:{row['id']}",
+        "is_default": row["id"] == DEFAULT_DECK_ID,
+        "latest_post": None,
+    }
+
+
+POST_SELECT = """
+SELECT p.*, d.slug AS deck_slug, d.name AS deck_name
+FROM posts AS p JOIN decks AS d ON d.id = p.deck_id
+"""
+
+
+def _lookup_deck(db: sqlite3.Connection, slug: str):
+    return db.execute(
+        "SELECT d.* FROM decks AS d JOIN deck_slugs AS s ON s.deck_id = d.id "
+        "WHERE s.slug = ? AND d.archived = 0",
+        (slug,),
+    ).fetchone()
+
+
+def list_decks(path: Path, *, include_latest: bool = False) -> list[dict]:
+    with connection(path) as db:
+        decks = [
+            _deck(row)
+            for row in db.execute(
+                "SELECT * FROM decks WHERE archived = 0 ORDER BY id <> ?, name_key, id",
+                (DEFAULT_DECK_ID,),
+            )
+        ]
+        if include_latest:
+            now = int(time.time())
+            latest = {
+                row["deck_id"]: _post(row, now)
+                for row in db.execute(
+                    POST_SELECT + "WHERE d.archived = 0 AND p.id = ("
+                    "SELECT q.id FROM posts AS q WHERE q.deck_id = d.id "
+                    "ORDER BY q.created_at DESC, q.id DESC LIMIT 1)"
+                )
+            }
+            for deck in decks:
+                deck["latest_post"] = latest.get(deck["id"])
+    return decks
+
+
+def get_deck(path: Path, slug: str) -> dict | None:
+    with connection(path) as db:
+        row = _lookup_deck(db, slug)
+    return _deck(row) if row is not None else None
+
+
+def create_deck(path: Path, name: str, description: str = "") -> str:
+    name, key, slug = normalize_deck_name(name)
+    description = description.strip()
+    if len(description) > MAX_DECK_DESCRIPTION:
+        raise ValueError("Use at most 160 characters for the description.")
+    with connection(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        if db.execute("SELECT 1 FROM deck_slugs WHERE slug = ?", (slug,)).fetchone():
+            raise DeckConflict("That deck URL is already in use or reserved.")
+        if db.execute("SELECT 1 FROM decks WHERE name_key = ? AND archived = 0", (key,)).fetchone():
+            raise DeckConflict("A deck already has that name.")
+        result = db.execute(
+            "INSERT INTO decks (name, name_key, slug, description) VALUES (?, ?, ?, ?)",
+            (name, key, slug, description),
+        )
+        db.execute("INSERT INTO deck_slugs VALUES (?, ?)", (slug, result.lastrowid))
+    return slug
+
+
+def rename_deck(path: Path, deck_slug: str, name: str) -> str:
+    name, key, slug = normalize_deck_name(name)
+    with connection(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        deck = _lookup_deck(db, deck_slug)
+        if deck is None:
+            raise DeckNotFound()
+        deck_id = deck["id"]
+        existing = db.execute("SELECT deck_id FROM deck_slugs WHERE slug = ?", (slug,)).fetchone()
+        if existing is not None and existing["deck_id"] != deck_id:
+            raise DeckConflict("That deck URL is already in use or reserved.")
+        if db.execute(
+            "SELECT 1 FROM decks WHERE name_key = ? AND id <> ? AND archived = 0",
+            (key, deck_id),
+        ).fetchone():
+            raise DeckConflict("A deck already has that name.")
+        if existing is None:
+            db.execute("INSERT INTO deck_slugs VALUES (?, ?)", (slug, deck_id))
+        db.execute(
+            "UPDATE decks SET name = ?, name_key = ?, slug = ? WHERE id = ?",
+            (name, key, slug, deck_id),
+        )
+    return slug
+
+
+def delete_deck(path: Path, deck_slug: str) -> None:
+    with connection(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        deck = _lookup_deck(db, deck_slug)
+        if deck is None:
+            raise DeckNotFound()
+        if deck["id"] == DEFAULT_DECK_ID:
+            raise ProtectedDeck("The default deck can’t be deleted.")
+        db.execute(
+            "UPDATE posts SET deck_id = ? WHERE deck_id = ?",
+            (DEFAULT_DECK_ID, deck["id"]),
+        )
+        db.execute("UPDATE decks SET archived = 1 WHERE id = ?", (deck["id"],))
+
+
+def list_posts(path: Path, deck_id: int = DEFAULT_DECK_ID) -> list[dict]:
     with connection(path) as db:
         rows = db.execute(
-            "SELECT * FROM posts ORDER BY pinned DESC, created_at DESC, id DESC LIMIT 50"
+            POST_SELECT + "WHERE d.id = ? AND d.archived = 0 "
+            "ORDER BY p.pinned DESC, p.created_at DESC, p.id DESC LIMIT 50",
+            (deck_id,),
         ).fetchall()
     now = int(time.time())
     return [_post(row, now) for row in rows]
@@ -40,15 +192,19 @@ def get_post(path: Path, post_id: int) -> dict | None:
     if not 0 < post_id <= 2**63 - 1:
         return None
     with connection(path) as db:
-        row = db.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
+        row = db.execute(POST_SELECT + "WHERE p.id = ? AND d.archived = 0", (post_id,)).fetchone()
     return _post(row, int(time.time())) if row else None
 
 
-def create_post(path: Path, title: str, body: str, pinned: bool) -> int:
+def create_post(path: Path, title: str, body: str, pinned: bool, deck_slug: str = "general") -> int:
     with connection(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        deck = _lookup_deck(db, deck_slug)
+        if deck is None:
+            raise DeckNotFound()
         result = db.execute(
-            "INSERT INTO posts (title, body, pinned, created_at) VALUES (?, ?, ?, ?)",
-            (title, body, pinned, int(time.time())),
+            "INSERT INTO posts (title, body, pinned, created_at, deck_id) VALUES (?, ?, ?, ?, ?)",
+            (title, body, pinned, int(time.time()), deck["id"]),
         )
         assert result.lastrowid is not None
         return result.lastrowid

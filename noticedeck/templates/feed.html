@@ -10,6 +10,15 @@
     <h1>Latest updates</h1>
     <span class="feed-label"><span class="feed-dot" aria-hidden="true"></span>Public feed</span>
   </div>
+  {% if decks|default([])|length > 1 %}
+  <nav class="deck-nav" aria-label="Decks">
+    {% for listed_deck in decks %}
+    {% set is_current = deck and deck.slug == listed_deck.slug %}
+    {% set deck_url = listed_deck.public_url|default('/' if listed_deck.is_default else '/decks/' ~ listed_deck.slug) %}
+    <a href="{{ deck_url }}"{% if is_current %} aria-current="page"{% endif %}>{{ listed_deck.name }}</a>
+    {% endfor %}
+  </nav>
+  {% endif %}
   {% if posts %}
   <div class="notice-list" data-visit-feed>
     {% for post in posts %}{{ notice(post) }}{% endfor %}

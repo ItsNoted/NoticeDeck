@@ -27,16 +27,74 @@ CREATE TABLE IF NOT EXISTS login_attempts (
 CREATE INDEX IF NOT EXISTS login_attempts_time ON login_attempts (attempted_at);
 CREATE INDEX IF NOT EXISTS login_attempts_source_time
     ON login_attempts (source, attempted_at);
+"""
+
+
+DEFAULT_DECK_ID = 1
+DECK_SCHEMA = """
+CREATE TABLE IF NOT EXISTS decks (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    name_key TEXT NOT NULL,
+    slug TEXT NOT NULL UNIQUE,
+    description TEXT NOT NULL DEFAULT '',
+    archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1)),
+    CHECK (id <> 1 OR archived = 0)
+)
+"""
+DECK_SLUG_SCHEMA = """
+CREATE TABLE IF NOT EXISTS deck_slugs (
+    slug TEXT PRIMARY KEY NOT NULL,
+    deck_id INTEGER NOT NULL REFERENCES decks(id)
+)
+"""
+POST_SCHEMA = """
 CREATE TABLE IF NOT EXISTS posts (
     id INTEGER PRIMARY KEY,
     title TEXT NOT NULL,
     body TEXT NOT NULL,
     pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
-    created_at INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS posts_feed_order
-    ON posts (pinned DESC, created_at DESC, id DESC);
+    created_at INTEGER NOT NULL,
+    deck_id INTEGER NOT NULL DEFAULT 1 REFERENCES decks(id)
+)
 """
+
+
+def migrate_decks(db: sqlite3.Connection) -> None:
+    """Upgrade a pre-deck notice table without changing public post IDs."""
+    db.execute("BEGIN IMMEDIATE")
+    db.execute(DECK_SCHEMA)
+    db.execute(DECK_SLUG_SCHEMA)
+    db.execute(
+        "INSERT OR IGNORE INTO decks (id, name, name_key, slug) VALUES (?, ?, ?, ?)",
+        (DEFAULT_DECK_ID, "General", "general", "general"),
+    )
+    db.execute(
+        "INSERT OR IGNORE INTO deck_slugs (slug, deck_id) VALUES (?, ?)",
+        ("general", DEFAULT_DECK_ID),
+    )
+    db.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS decks_active_name ON decks (name_key) WHERE archived = 0"
+    )
+    cols = {row["name"] for row in db.execute("PRAGMA table_info(posts)")}
+    if cols and "deck_id" not in cols:
+        db.execute("ALTER TABLE posts RENAME TO posts_before_decks")
+        db.execute(POST_SCHEMA)
+        db.execute(
+            "INSERT INTO posts (id, title, body, pinned, created_at, deck_id) "
+            "SELECT id, title, body, pinned, created_at, ? FROM posts_before_decks",
+            (DEFAULT_DECK_ID,),
+        )
+        db.execute("DROP TABLE posts_before_decks")
+    else:
+        db.execute(POST_SCHEMA)
+    db.execute(
+        "CREATE INDEX IF NOT EXISTS posts_deck_feed_order "
+        "ON posts (deck_id, pinned DESC, created_at DESC, id DESC)"
+    )
+    db.execute(
+        "CREATE INDEX IF NOT EXISTS posts_deck_latest ON posts (deck_id, created_at DESC, id DESC)"
+    )
 
 
 def prepare_database(data_dir: Path) -> Path:
@@ -47,6 +105,7 @@ def prepare_database(data_dir: Path) -> Path:
     with connection(path) as db:
         db.execute("PRAGMA journal_mode = WAL")
         db.executescript(SCHEMA)
+        migrate_decks(db)
     return path
 
 
