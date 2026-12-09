@@ -1,4 +1,9 @@
 /* NoticeDeck web push. No offline cache, trackers, or third-party navigation. */
+// No offline cache or fetch handler: the new display format can activate immediately.
+self.addEventListener("install", (event) => {
+  event.waitUntil(self.skipWaiting());
+});
+
 self.addEventListener("push", (event) => {
   let notice;
   try {
@@ -8,8 +13,10 @@ self.addEventListener("push", (event) => {
   }
   if (!notice || typeof notice.title !== "string" || typeof notice.url !== "string") return;
   if (notice.url !== "/" && !/^\/posts\/[1-9][0-9]*$/.test(notice.url)) return;
-  event.waitUntil(self.registration.showNotification(notice.title, {
-    body: notice.url === "/" ? "This device can receive NoticeDeck alerts." : "Open NoticeDeck to read the full update.",
+  const isTest = notice.url === "/";
+  const deck = typeof notice.deck === "string" ? notice.deck.trim() : "";
+  event.waitUntil(self.registration.showNotification(isTest ? notice.title : deck || "NoticeDeck", {
+    body: isTest ? "This device can receive NoticeDeck alerts." : notice.title,
     icon: "/static/pwa-192.png",
     data: { url: notice.url },
   }));
