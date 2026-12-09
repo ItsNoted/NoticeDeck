@@ -111,7 +111,15 @@ def test_edit_and_delete_published_notice(publisher):
     deleted = client.post(base + "/delete", data={"csrf": csrf, "confirm_delete": "yes"})
     assert deleted.status_code == 303
     assert deleted.headers["location"] == "/admin/notices/general"
-    assert client.get(f"/posts/{post_id}").status_code == 404
+    with TestClient(client.app, base_url=ORIGIN) as reader:
+        unavailable = reader.get(f"/posts/{post_id}")
+        assert unavailable.status_code == 404
+        assert unavailable.headers["content-type"].startswith("text/html")
+        assert unavailable.headers["cache-control"] == "no-store"
+        assert '<h1 id="unavailable-title">This notice is no longer available</h1>' in unavailable.text
+        assert 'href="/" class="primary-button"' in unavailable.text
+        assert "Original alert" not in unavailable.text and "Test body" not in unavailable.text
+        assert reader.get("/").status_code == 200
     _publish(client, csrf, "general", "Different notice")
     assert list_posts(path)[0]["id"] > post_id
     assert client.get(base + "/edit").status_code == 404

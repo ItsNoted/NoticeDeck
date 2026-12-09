@@ -66,7 +66,11 @@ def test_public_requires_no_membership_and_defaults_are_guarded(client, tmp_path
     assert "No updates yet" in response.text
     assert COOKIE_NAME not in response.cookies
     assert "object-src 'none'" in response.headers["content-security-policy"]
-    assert client.get("/posts/1").status_code == 404
+    missing = client.get("/posts/1")
+    assert missing.status_code == 404
+    assert "This notice is no longer available" in missing.text
+    assert 'name="robots" content="noindex"' in missing.text
+    assert COOKIE_NAME not in missing.cookies
     assert client.get("/admin").headers["Location"] == "/login"
     first = client.get("/login")
     header = first.headers["set-cookie"].lower()

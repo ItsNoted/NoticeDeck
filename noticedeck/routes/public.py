@@ -211,4 +211,4 @@ def detail(request: Request, post_id: int):
                 active_deck=deck,
                 decks=_visitor_decks(request),
             )
-    raise HTTPException(status_code=404, detail="Notice not found")
+    return render(request, "notice_unavailable.html", status=404)
