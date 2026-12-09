@@ -1,0 +1,206 @@
+"""Administrator and same-origin, account-free Web Push endpoints."""
+
+from pathlib import Path
+from typing import Annotated
+from urllib.parse import urlsplit
+
+from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from .. import push
+from ..branding import branding_context
+from ..posts import list_decks
+from .admin import _admin_access, _require_csrf
+from .common import render
+
+router = APIRouter(include_in_schema=False)
+STATIC = Path(__file__).resolve().parent.parent / "static"
+
+
+class PushKeys(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    p256dh: str = Field(max_length=88)
+    auth: str = Field(max_length=24)
+
+
+class Subscription(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    endpoint: str = Field(max_length=2048)
+    keys: PushKeys
+    expirationTime: int | None = None
+
+
+class PreferenceForm(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    owner: str = Field(max_length=43)
+    decks: list[int] | None = Field(default=None, max_length=push.MAX_DECKS)
+    subscription: Subscription | None = None
+
+
+class TestForm(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    owner: str = Field(max_length=43)
+    csrf: str = Field(max_length=80)
+
+
+def _check_origin(request):
+    # The browser supplies Origin even when HTTPS terminates at a reverse proxy
+    # and the upstream connection is plain HTTP. Compare the preserved authority
+    # without trusting arbitrary X-Forwarded headers for this permission check.
+    address = urlsplit(str(request.url))
+    raw_origin = request.headers.get("origin", "")
+    try:
+        origin = urlsplit(raw_origin)
+        same_host = origin.netloc.lower() == address.netloc.lower()
+        secure = origin.scheme == "https" or (
+            origin.scheme == "http" and address.hostname in {"localhost", "127.0.0.1", "::1"}
+        )
+        valid = (
+            secure
+            and same_host
+            and origin.username is None
+            and origin.password is None
+            and raw_origin == f"{origin.scheme}://{origin.netloc}"
+        )
+    except ValueError:
+        valid = False
+    if (
+        not valid
+        or request.headers.get("content-type", "").lower().split(";")[0] != "application/json"
+    ):
+        raise HTTPException(403, "Use this board’s HTTPS address.")
+
+
+async def _limited_json(request, model):
+    _check_origin(request)
+    payload = bytearray()
+    async for chunk in request.stream():
+        if len(payload) + len(chunk) > 8192:
+            raise HTTPException(413, "Subscription is too large.")
+        payload.extend(chunk)
+    try:
+        return model.model_validate_json(payload)
+    except ValidationError:
+        raise HTTPException(400, "Invalid browser subscription.") from None
+
+
+def _page(request, session, error=None):
+    config = push.settings(request.app.state.db_path)
+    return render(
+        request,
+        "push.html",
+        csrf=session.csrf,
+        configured=config is not None,
+        enabled=bool(config and config["enabled"]),
+        contact=config["contact"] if config else "",
+        error=error,
+        status=400 if error else 200,
+    )
+
+
+@router.get("/admin/push")
+def admin_push(request: Request):
+    session, redirect = _admin_access(request)
+    return redirect if redirect is not None else _page(request, session)
+
+
+@router.post("/admin/push")
+def configure_push(
+    request: Request,
+    csrf: Annotated[str, Form()] = "",
+    contact: Annotated[str, Form()] = "",
+    enabled: Annotated[str, Form()] = "",
+):
+    session, redirect = _admin_access(request)
+    if redirect is not None:
+        return redirect
+    _require_csrf(session, csrf)
+    if enabled not in {"yes", "no"}:
+        return _page(request, session, "Choose whether to enable or pause delivery.")
+    try:
+        push.configure(request.app.state.db_path, contact, enabled == "yes")
+    except ValueError as error:
+        return _page(request, session, str(error))
+    return RedirectResponse("/admin/push", status_code=303)
+
+
+@router.post("/admin/push/test")
+async def admin_push_test(request: Request):
+    from starlette.concurrency import run_in_threadpool
+
+    session, redirect = _admin_access(request)
+    if redirect is not None:
+        raise HTTPException(403, "Sign in to send a test.")
+    form = await _limited_json(request, TestForm)
+    _require_csrf(session, form.csrf)
+    try:
+        sent = await run_in_threadpool(push.send_test, request.app.state.db_path, form.owner)
+    except ValueError:
+        sent = False
+    if not sent:
+        raise HTTPException(400, "Subscribe this browser first, or wait a minute and retry.")
+    return {"accepted": True}
+
+
+@router.get("/push/config")
+def push_config(request: Request):
+    path = request.app.state.db_path
+    config = push.settings(path)
+    return {
+        "enabled": bool(config and config["enabled"]),
+        "key": config["public_key"] if config and config["enabled"] else None,
+        "decks": [
+            {"id": d["id"], "name": d["name"]} for d in list_decks(path) if not d["is_protected"]
+        ],
+    }
+
+
+@router.post("/push/preferences")
+async def preferences(request: Request):
+    from starlette.concurrency import run_in_threadpool
+
+    payload = await _limited_json(request, PreferenceForm)
+    path = request.app.state.db_path
+    try:
+        if payload.decks is not None:
+            sub = payload.subscription
+            values = (sub.endpoint, sub.keys.p256dh, sub.keys.auth) if sub is not None else None
+            await run_in_threadpool(
+                push.save_preferences, path, payload.owner, payload.decks, values
+            )
+        return {"decks": await run_in_threadpool(push.get_preferences, path, payload.owner)}
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from None
+
+
+@router.get("/manifest.webmanifest")
+def manifest(request: Request):
+    state = request.app.state
+    name, _ = branding_context(state.db_path, state.settings, state.team_logo is not None)
+    return JSONResponse(
+        {
+            "id": "/",
+            "name": name,
+            "short_name": name[:24],
+            "start_url": "/",
+            "scope": "/",
+            "display": "standalone",
+            "background_color": "#151821",
+            "theme_color": "#151821",
+            "icons": [
+                {"src": f"/static/pwa-{size}.png", "sizes": f"{size}x{size}", "type": "image/png"}
+                for size in (192, 512)
+            ],
+        },
+        media_type="application/manifest+json",
+    )
+
+
+@router.get("/sw.js")
+def service_worker():
+    return FileResponse(
+        STATIC / "push-worker.js",
+        media_type="text/javascript",
+        headers={"Cache-Control": "no-store", "Service-Worker-Allowed": "/"},
+    )

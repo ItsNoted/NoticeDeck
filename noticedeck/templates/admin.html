@@ -13,10 +13,10 @@
   {% endif %}
 {% endblock %}
 {% block content %}
+  {% set active_admin_tab = "decks" %}{% include "_admin_tabs.html" %}
   <a class="back-link" href="/">← Public feed</a>
   <div class="section-heading">
     <h1>Decks</h1>
-    <a class="quiet-button" href="/admin/settings">Site Settings</a>
     {% if design_preview|default(false) %}<span class="feed-label">Admin preview</span>{% endif %}
   </div>
   {% if design_preview|default(false) %}

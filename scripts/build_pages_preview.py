@@ -746,7 +746,7 @@ def relative_links(html, prefix, ages, board_path=""):
             path in {"rss.xml", "notifications"} or path.startswith(("posts/", "decks/"))
         ):
             path = f"{board_path}/{path}"
-        if path in {"admin", "admin/settings"} or path.startswith("admin/decks/"):
+        if path in {"admin", "admin/settings", "admin/push"} or path.startswith("admin/decks/"):
             path = "demo/" + path
         if not path.startswith("static/") and not path.endswith(".xml"):
             path = path.rstrip("/") + "/"
@@ -875,6 +875,7 @@ def main():
         ),
         render("notifications", "notifications"),
         render("admin", "demo/admin", renaming_deck=None, deleting_deck=None, error=None),
+        render("push", "demo/admin/push"),
         render(
             "site_settings",
             "demo/admin/settings",
@@ -901,6 +902,16 @@ def main():
     for post in posts:
         deck = decks[post["deck_id"] - 1]
         pages.append(render("post", f"posts/{post['id']}", post=post, deck=deck, active_deck=deck))
+        if not deck["is_protected"]:
+            pages.append(
+                render(
+                    "edit_notice",
+                    f"demo/admin/decks/{deck['slug']}/posts/{post['id']}/edit",
+                    post=post,
+                    deck=deck,
+                    error=None,
+                )
+            )
 
     for deck in decks:
         if deck["is_protected"] or not deck["rss_enabled"]:

@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Form, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
@@ -11,6 +11,7 @@ from .. import posts as notices
 from ..branding import branding_context, safe_uploaded_logo, save_branding
 from ..deck_security import change_protection
 from ..flyers import deck_public_url, public_base_url, render_flyer
+from ..push import deliver_notice
 from ..security import (
     COOKIE_NAME,
     DEFAULT_PASSWORD,
@@ -200,9 +201,12 @@ def _get_deck(request: Request, slug: str) -> dict:
     return deck
 
 
-def _composer(request: Request, csrf: str, deck: dict, *, status: int = 200, **context):
+def _composer(
+    request: Request, csrf: str, deck: dict, *, status: int = 200, page: int = 1, **context
+):
     path = request.app.state.db_path
     fields = {"error": None, "draft_title": "", "draft_body": "", "draft_pinned": False}
+    page_posts, has_more = notices.list_admin_posts(path, deck["id"], page)
     return render(
         request,
         "composer.html",
@@ -210,7 +214,9 @@ def _composer(request: Request, csrf: str, deck: dict, *, status: int = 200, **c
         deck=deck,
         decks=notices.list_decks(path),
         csrf=csrf,
-        posts=notices.list_posts(path, deck["id"]),
+        posts=page_posts,
+        post_page=page,
+        post_has_more=has_more,
         **(fields | context),
     )
 
@@ -333,7 +339,7 @@ def create_deck(
 
 
 @router.get("/admin/decks/{deck_slug}")
-def compose(request: Request, deck_slug: str):
+def compose(request: Request, deck_slug: str, page: Annotated[int, Query(ge=1, le=1_000_000)] = 1):
     session, redirect = _admin_access(request)
     if redirect is not None:
         return redirect
@@ -341,7 +347,7 @@ def compose(request: Request, deck_slug: str):
     deck = _get_deck(request, deck_slug)
     if deck["slug"] != deck_slug:
         return _redirect(f"/admin/decks/{deck['slug']}")
-    return _composer(request, session.csrf, deck)
+    return _composer(request, session.csrf, deck, page=page)
 
 
 @router.get("/admin/decks/{deck_slug}/flyer.{file_type}")
@@ -507,6 +513,7 @@ def delete_deck(
 @router.post("/admin/posts")
 def publish(
     request: Request,
+    background_tasks: BackgroundTasks,
     title: Annotated[str, Form()] = "",
     body: Annotated[str, Form()] = "",
     pinned: Annotated[str, Form()] = "",
@@ -535,9 +542,11 @@ def publish(
             draft_pinned=should_pin,
         )
     try:
-        notices.create_post(path, title, body, should_pin, selected_slug)
+        post_id = notices.create_post(path, title, body, should_pin, selected_slug)
     except notices.DeckNotFound as error:
         raise HTTPException(status_code=404, detail="Deck not found") from error
+    if not deck["is_protected"]:
+        background_tasks.add_task(deliver_notice, path, post_id)
     return _redirect(f"/admin/decks/{deck['slug']}" if deck_slug is not None else "/admin")
 
 

@@ -12,6 +12,10 @@
   {% else %}
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
   {% endif %}
+  {% if not design_preview|default(false) %}
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="{{ team_logo_url or '/static/pwa-192.png' }}">
+  {% endif %}
   <script src="/static/theme.js"></script>
   <link rel="stylesheet" href="/static/site.css">
   <script src="/static/relative-time.js" defer></script>

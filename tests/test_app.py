@@ -239,6 +239,17 @@ def test_site_settings_update_name_and_icon_without_docker(tmp_path):
         assert 'href="/admin/settings"' in client.get("/admin").text
         page = client.get("/admin/settings")
         assert "Site name" in page.text and "Site icon" in page.text
+        for path, active in (
+            ("/admin", "Decks"),
+            ("/admin/settings", "Site Settings"),
+            ("/admin/push", "Push"),
+        ):
+            tab = client.get(path)
+            assert 'aria-label="Admin sections"' in tab.text
+            assert f'aria-current="page">{active}</a>' in tab.text
+            assert all(
+                f'href="{url}"' in tab.text for url in ("/admin", "/admin/settings", "/admin/push")
+            )
         token = csrf(page)
         assert (
             client.post("/admin/settings", data={"csrf": "bad", "site_name": "Invalid"}).status_code

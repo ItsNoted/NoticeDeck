@@ -9,11 +9,12 @@
   {% endif %}
 {% endblock %}
 {% block content %}
+  {% set active_admin_tab = "decks" %}{% include "_admin_tabs.html" %}
   <a class="back-link" href="{{ dashboard_url|default('/admin') }}">← All decks</a>
   <section class="form-panel">
     <h1>New notice</h1>
     <div class="posting-target"><span>Posting to</span> <strong>{{ deck.name }}</strong></div>
-    <p class="form-intro">Anyone can read notices in this deck.</p>
+    <p class="form-intro">{% if deck.is_protected %}Only readers with the deck password can read notices here; this deck doesn’t send push alerts.{% else %}Anyone can read notices in this deck. If push is enabled, subscribers receive the alert text.{% endif %}</p>
     {% if design_preview|default(false) %}
     <p class="alert-status">For demonstration only. You can’t publish a notice here.</p>
     <div class="composer-preview-fields">
@@ -38,14 +39,27 @@
     </form>
     {% endif %}
   </section>
-  {% if posts %}
-  <section class="published">
+  {% if posts or post_page|default(1) > 1 %}
+  <section class="published" id="published">
     <h2>Published in {{ deck.name }}</h2>
+    {% if not posts %}<p>No notices on this page.</p>{% endif %}
     <ul class="published-list">
       {% for post in posts %}
-      <li><a href="/posts/{{ post.id }}">{{ post.title }}</a><time class="notice-time" datetime="{{ post.created_at }}" title="{{ post.created_at }}" data-relative-time>{{ post.relative_time }}</time></li>
+      <li>
+        <a href="/posts/{{ post.id }}">{{ post.title }}</a>
+        {% if not design_preview|default(false) or not deck.is_protected %}
+        <a class="deck-action" href="/admin/decks/{{ deck.slug }}/posts/{{ post.id }}/edit" aria-label="Edit or delete: {{ post.title }}">Edit or delete</a>
+        {% endif %}
+        <time class="notice-time" datetime="{{ post.created_at }}" title="{{ post.created_at }}" data-relative-time>{{ post.relative_time }}</time>
+      </li>
       {% endfor %}
     </ul>
+    {% if not design_preview|default(false) and (post_has_more or post_page|default(1) > 1) %}
+    <nav class="deck-nav" aria-label="Published notices pages">
+      {% if post_page > 1 %}<a href="?page={{ post_page - 1 }}#published">Newer notices</a>{% endif %}
+      {% if post_has_more %}<a href="?page={{ post_page + 1 }}#published">Older notices</a>{% endif %}
+    </nav>
+    {% endif %}
   </section>
   {% endif %}
 {% endblock %}

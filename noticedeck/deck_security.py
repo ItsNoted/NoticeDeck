@@ -29,6 +29,11 @@ def change_protection(path: Path, deck_id: int, password: str | None) -> bool:
             "WHERE id = ? AND archived = 0",
             (password_hash, deck_id),
         ).rowcount
+        if password is not None:
+            db.execute("DELETE FROM push_decks WHERE deck_id=?", (deck_id,))
+            db.execute(
+                "DELETE FROM push_clients WHERE owner_digest NOT IN (SELECT owner_digest FROM push_decks)"
+            )
         db.execute("DELETE FROM deck_grants WHERE deck_id = ?", (deck_id,))
         db.execute("DELETE FROM deck_unlock_attempts WHERE deck_id = ?", (deck_id,))
     return changed == 1

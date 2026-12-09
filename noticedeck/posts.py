@@ -234,6 +234,10 @@ def delete_deck(path: Path, deck_slug: str) -> None:
             raise ProtectedDeck(
                 "Make this deck public before moving its notices to the default deck."
             )
+        db.execute("DELETE FROM push_decks WHERE deck_id = ?", (deck["id"],))
+        db.execute(
+            "DELETE FROM push_clients WHERE owner_digest NOT IN (SELECT owner_digest FROM push_decks)"
+        )
         db.execute("DELETE FROM deck_grants WHERE deck_id = ?", (deck["id"],))
         db.execute(
             "UPDATE posts SET deck_id = ? WHERE deck_id = ?",
@@ -285,8 +289,64 @@ def create_post(path: Path, title: str, body: str, pinned: bool, deck_slug: str 
         if deck is None:
             raise DeckNotFound()
         result = db.execute(
-            "INSERT INTO posts (title, body, pinned, created_at, deck_id) VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO posts (id, title, body, pinned, created_at, deck_id) "
+            "VALUES (MAX(COALESCE((SELECT MAX(id) FROM posts), 0), "
+            "COALESCE((SELECT MAX(id) FROM deleted_post_ids), 0)) + 1, ?, ?, ?, ?, ?)",
             (title, body, pinned, int(time.time()), deck["id"]),
         )
         assert result.lastrowid is not None
         return result.lastrowid
+
+
+def get_deck_post(path: Path, deck_id: int, post_id: int) -> dict | None:
+    if not 0 < post_id <= 2**63 - 1:
+        return None
+    with connection(path) as db:
+        row = db.execute(
+            POST_SELECT + "WHERE p.id = ? AND p.deck_id = ? AND d.archived = 0",
+            (post_id, deck_id),
+        ).fetchone()
+    return _post(row, int(time.time())) if row else None
+
+
+def update_deck_post(
+    path: Path, deck_id: int, post_id: int, title: str, body: str, pinned: bool
+) -> bool:
+    if not 0 < post_id <= 2**63 - 1:
+        return False
+    with connection(path) as db:
+        result = db.execute(
+            "UPDATE posts SET title = ?, body = ?, pinned = ? "
+            "WHERE id = ? AND deck_id = ? "
+            "AND EXISTS (SELECT 1 FROM decks WHERE id = posts.deck_id AND archived = 0)",
+            (title, body, pinned, post_id, deck_id),
+        )
+        return result.rowcount == 1
+
+
+def delete_deck_post(path: Path, deck_id: int, post_id: int) -> bool:
+    if not 0 < post_id <= 2**63 - 1:
+        return False
+    with connection(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        result = db.execute(
+            "DELETE FROM posts WHERE id = ? AND deck_id = ? "
+            "AND EXISTS (SELECT 1 FROM decks WHERE id = posts.deck_id AND archived = 0)",
+            (post_id, deck_id),
+        )
+        if result.rowcount != 1:
+            return False
+        db.execute("INSERT INTO deleted_post_ids (id) VALUES (?)", (post_id,))
+        return True
+
+
+def list_admin_posts(path: Path, deck_id: int, page: int) -> tuple[list[dict], bool]:
+    page_size = 50
+    with connection(path) as db:
+        rows = db.execute(
+            POST_SELECT + "WHERE p.deck_id = ? AND d.archived = 0 "
+            "ORDER BY p.created_at DESC, p.id DESC LIMIT ? OFFSET ?",
+            (deck_id, page_size + 1, (page - 1) * page_size),
+        ).fetchall()
+    now = int(time.time())
+    return [_post(row, now) for row in rows[:page_size]], len(rows) > page_size
