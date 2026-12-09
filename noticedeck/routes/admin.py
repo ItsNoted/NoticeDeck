@@ -186,8 +186,6 @@ def _admin_grid(
     default_deck = next(deck for deck in decks if deck["is_default"])
     fields = {
         "error": None,
-        "draft_name": "",
-        "draft_description": "",
         "renaming_deck": None,
         "draft_rename": "",
         "deleting_deck": None,
@@ -370,6 +368,15 @@ def admin_deck_notices(
     )
 
 
+@router.get("/admin/new-deck")
+def new_deck(request: Request):
+    session, redirect = _admin_access(request)
+    if redirect is not None:
+        return redirect
+    assert session is not None
+    return render(request, "admin_new_deck.html", csrf=session.csrf)
+
+
 @router.post("/admin/decks")
 def create_deck(
     request: Request,
@@ -385,9 +392,10 @@ def create_deck(
     try:
         notices.create_deck(request.app.state.db_path, name, description)
     except ValueError as error:
-        return _admin_grid(
+        return render(
             request,
-            session.csrf,
+            "admin_new_deck.html",
+            csrf=session.csrf,
             status=409 if isinstance(error, notices.DeckConflict) else 400,
             error=str(error),
             draft_name=name[: notices.MAX_DECK_NAME],

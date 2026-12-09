@@ -749,9 +749,13 @@ def relative_links(html, prefix, ages, board_path=""):
             path in {"rss.xml", "notifications"} or path.startswith(("posts/", "decks/"))
         ):
             path = f"{board_path}/{path}"
-        if path in {"admin", "admin/settings", "admin/push", "admin/notices"} or path.startswith(
-            ("admin/decks/", "admin/notices/")
-        ):
+        if path in {
+            "admin",
+            "admin/settings",
+            "admin/push",
+            "admin/notices",
+            "admin/new-deck",
+        } or path.startswith(("admin/decks/", "admin/notices/")):
             path = "demo/" + path
         if not path.startswith("static/") and not path.endswith(".xml"):
             path = path.rstrip("/") + "/"
@@ -899,6 +903,7 @@ def main():
         render("notifications", "notifications"),
         render("admin", "demo/admin", renaming_deck=None, deleting_deck=None, error=None),
         render("admin_notice_index", "demo/admin/notices"),
+        render("admin_new_deck", "demo/admin/new-deck"),
         render("push", "demo/admin/push"),
         render(
             "site_settings",
@@ -1070,6 +1075,10 @@ def main():
     sample_admin = (OUTPUT / "demo/admin/index.html").read_text()
     assert 'href="../../demo/admin/notices/"' in sample_admin
     assert "Edit or delete" not in sample_admin and 'id="published"' not in sample_admin
+    assert 'aria-label="Deck directory"' in sample_admin and "/admin/new-deck/" in sample_admin
+    assert 'id="deck-name"' not in sample_admin
+    add_deck = (OUTPUT / "demo/admin/new-deck/index.html").read_text()
+    assert "You can’t create a deck here." in add_deck
     sample_notices = (OUTPUT / "demo/admin/notices/index.html").read_text()
     assert re.search(
         r'aria-current="page">\s*<svg.+?</svg>\s*<span>Notices</span>', sample_notices, re.DOTALL
