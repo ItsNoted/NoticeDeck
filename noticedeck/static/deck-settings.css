@@ -1,5 +1,5 @@
 .deck-actions-stable {
-  --new-notice-width: 7.5em;
+  --new-notice-width: 8.25em;
   --actions-gap: .35rem;
   display: block;
   position: relative;
@@ -11,6 +11,7 @@
   inset-inline-start: 0;
   inline-size: var(--new-notice-width);
   justify-content: center;
+  white-space: nowrap;
 }
 .deck-settings > summary {
   margin-inline-start: calc(var(--new-notice-width) + var(--actions-gap));
