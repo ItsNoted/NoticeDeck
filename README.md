@@ -24,6 +24,16 @@ NoticeDeck is a notice feed for teams and communities. Share a link or QR code s
 
 The GitHub Pages demo is read-only. It does not accept subscriptions, save settings, or send notifications.
 
+## Roadmap
+
+These ideas are planned, not available yet.
+
+- **Notice corrections:** Optionally send a follow-up alert after editing a notice. Both alerts open the same, corrected notice.
+- **Scheduled notices:** Pick a date and time for a notice to appear and send its alert.
+- **Deck-level publishing access:** Let people publish to their assigned decks without giving them full admin access.
+- **Custom flyer builder:** Add your own title, description, and optional details to a printable flyer. The deck’s QR code stays front and center.
+- **Notice expiration:** Set a time for a notice to leave the active feed and stop trying to deliver its alert.
+
 ## Run with Docker
 
 ```sh
