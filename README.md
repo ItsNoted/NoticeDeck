@@ -1,5 +1,7 @@
 # NoticeDeck
 
+![NoticeDeck’s General feed in dark mode, showing campus club announcements](docs/notice-deck-general.png)
+
 A public bulletin board for teams and communities. Readers can open the page and see the latest notices without an account. Only people who publish need to sign in.
 
 [Try the read-only demo](https://itsnoted.github.io/NoticeDeck/) · [Preview the admin grid](https://itsnoted.github.io/NoticeDeck/demo/admin/)
