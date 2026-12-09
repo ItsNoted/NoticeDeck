@@ -746,7 +746,9 @@ def relative_links(html, prefix, ages, board_path=""):
             path in {"rss.xml", "notifications"} or path.startswith(("posts/", "decks/"))
         ):
             path = f"{board_path}/{path}"
-        if path in {"admin", "admin/settings", "admin/push"} or path.startswith("admin/decks/"):
+        if path in {"admin", "admin/settings", "admin/push", "admin/notices"} or path.startswith(
+            ("admin/decks/", "admin/notices/")
+        ):
             path = "demo/" + path
         if not path.startswith("static/") and not path.endswith(".xml"):
             path = path.rstrip("/") + "/"
@@ -805,7 +807,9 @@ def validate(path):
 def main():
     decks, posts, ages = make_fixture()
     for deck in decks:
-        deck["manage_url"] = f"/admin/decks/{deck['slug']}/notices"
+        deck["notices_url"] = (
+            "/admin/notices" if deck["is_default"] else f"/admin/notices/{deck['slug']}"
+        )
         for file_type in ("pdf", "png"):
             deck[f"flyer_{file_type}_url"] = f"/static/flyers/{deck['slug']}.{file_type}"
     general = decks[0]
@@ -864,13 +868,11 @@ def main():
             )
         )
 
-    def render_admin(deck, output):
+    def render_notices(deck, output):
         return render(
-            "admin",
+            "admin_notices",
             output,
-            renaming_deck=None,
-            deleting_deck=None,
-            error=None,
+            published_url=deck["notices_url"],
             selected_deck=deck,
             published_posts=sorted(
                 (
@@ -894,7 +896,7 @@ def main():
             team_logo_url=None,
         ),
         render("notifications", "notifications"),
-        render_admin(general, "demo/admin"),
+        render("admin", "demo/admin", renaming_deck=None, deleting_deck=None, error=None),
         render("push", "demo/admin/push"),
         render(
             "site_settings",
@@ -916,9 +918,10 @@ def main():
                 "composer",
                 f"demo/admin/decks/{slug}",
                 deck=deck,
+                published_url=deck["notices_url"],
             )
         )
-        pages.append(render_admin(deck, f"demo/admin/decks/{slug}/notices"))
+        pages.append(render_notices(deck, "demo" + deck["notices_url"]))
     for post in posts:
         deck = decks[post["deck_id"] - 1]
         pages.append(render("post", f"posts/{post['id']}", post=post, deck=deck, active_deck=deck))
@@ -929,7 +932,7 @@ def main():
                     f"demo/admin/decks/{deck['slug']}/posts/{post['id']}/edit",
                     post=post,
                     deck=deck,
-                    published_url=deck["manage_url"] + "#published",
+                    published_url=deck["notices_url"],
                     error=None,
                 )
             )
@@ -1063,8 +1066,11 @@ def main():
     for path in pages:
         validate(path)
     sample_admin = (OUTPUT / "demo/admin/index.html").read_text()
-    assert "Manage notices" in sample_admin and "Edit or delete" in sample_admin
-    assert 'id="published"' in sample_admin and "/notices/#published" in sample_admin
+    assert 'href="../../demo/admin/notices/"' in sample_admin
+    assert "Edit or delete" not in sample_admin and 'id="published"' not in sample_admin
+    sample_notices = (OUTPUT / "demo/admin/notices/index.html").read_text()
+    assert 'aria-current="page">Notices</a>' in sample_notices
+    assert "Edit or delete" in sample_notices and 'id="published"' in sample_notices
     sample_composer = (OUTPUT / "demo/admin/decks/general/index.html").read_text()
     assert 'id="published"' not in sample_composer
     book_club = (OUTPUT / "decks/book-club/index.html").read_text()

@@ -172,7 +172,7 @@ def _admin_access(request: Request):
 
 
 def published_admin_url(deck_slug: str) -> str:
-    return f"/admin?deck={deck_slug}#published"
+    return f"/admin/notices?deck={deck_slug}"
 
 
 def _admin_grid(
@@ -180,14 +180,10 @@ def _admin_grid(
     csrf: str,
     *,
     status: int = 200,
-    selected_slug: str | None = None,
-    page: int = 1,
     **context,
 ):
     decks = notices.list_decks(request.app.state.db_path, include_latest=True)
     default_deck = next(deck for deck in decks if deck["is_default"])
-    selected = _get_deck(request, selected_slug) if selected_slug else default_deck
-    published, has_more = notices.list_admin_posts(request.app.state.db_path, selected["id"], page)
     fields = {
         "error": None,
         "draft_name": "",
@@ -202,10 +198,6 @@ def _admin_grid(
         status=status,
         decks=decks,
         default_deck=default_deck,
-        selected_deck=selected,
-        published_posts=published,
-        post_page=page,
-        post_has_more=has_more,
         flyers_available=True,
         csrf=csrf,
         **(fields | context),
@@ -227,6 +219,7 @@ def _composer(request: Request, csrf: str, deck: dict, *, status: int = 200, **c
         status=status,
         deck=deck,
         csrf=csrf,
+        published_url=published_admin_url(deck["slug"]),
         **(fields | context),
     )
 
@@ -323,7 +316,39 @@ def admin(
     if redirect is not None:
         return redirect
     assert session is not None
-    return _admin_grid(request, session.csrf, selected_slug=deck, page=page)
+    if deck:
+        selected = _get_deck(request, deck)
+        target = published_admin_url(selected["slug"])
+        return _redirect(f"{target}&page={page}" if page > 1 else target)
+    return _admin_grid(request, session.csrf)
+
+
+@router.get("/admin/notices")
+def admin_notices(
+    request: Request,
+    deck: Annotated[str | None, Query(max_length=200)] = None,
+    page: Annotated[int, Query(ge=1, le=1_000_000)] = 1,
+):
+    session, redirect = _admin_access(request)
+    if redirect is not None:
+        return redirect
+    assert session is not None
+    path = request.app.state.db_path
+    decks = notices.list_decks(path)
+    selected = (
+        _get_deck(request, deck) if deck else next(item for item in decks if item["is_default"])
+    )
+    published, has_more = notices.list_admin_posts(path, selected["id"], page)
+    return render(
+        request,
+        "admin_notices.html",
+        decks=decks,
+        selected_deck=selected,
+        published_posts=published,
+        post_page=page,
+        post_has_more=has_more,
+        csrf=session.csrf,
+    )
 
 
 @router.post("/admin/decks")

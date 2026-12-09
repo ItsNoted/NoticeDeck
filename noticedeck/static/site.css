@@ -307,13 +307,13 @@ a:hover { text-decoration-thickness: 2px; }
 .admin-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: .25rem;
+  gap: .18rem;
   margin: 0 0 1.1rem;
   padding-bottom: .4rem;
   border-bottom: 1px solid var(--line);
 }
 .admin-tabs a {
-  padding: .5rem .75rem;
+  padding: .5rem clamp(.4rem, 2vw, .75rem);
   border-radius: .4rem;
   color: var(--body);
   font-weight: 650;
@@ -325,7 +325,12 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .admin-tabs a[aria-current="page"] { box-shadow: inset 0 -2px var(--accent); }
 
-.deck-card-notices { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 .4rem; margin: -.3rem 0 .15rem; }
-.deck-card-latest .deck-manage { display: inline-flex; min-height: 44px; align-items: center; font-weight: 650; color: var(--accent); }
-.deck-card-latest-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-.deck-card-latest-row .deck-edit-latest { flex: none; color: var(--accent); }
+.notices-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; margin-top: 1rem; }
+.notices-picker { min-width: 0; }
+.notices-picker summary { cursor: pointer; overflow-wrap: anywhere; }
+.notices-picker summary::marker { color: var(--accent); }
+.notices-picker .deck-action { display: list-item; list-style-position: inside; padding: .55rem .7rem; }
+.notices-picker ul { list-style: none; padding: .3rem; margin: .35rem 0 0; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); }
+.notices-picker li a { display: block; padding: .45rem .5rem; color: var(--body); font-size: .84rem; overflow-wrap: anywhere; }
+.notices-picker a[aria-current="page"] { color: var(--accent); font-weight: 650; }
+.notices-new { flex: none; }

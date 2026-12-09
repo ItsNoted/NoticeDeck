@@ -1,21 +1,3 @@
-.deck-actions-stable {
-  --new-notice-width: 8.25em;
-  --actions-gap: .35rem;
-  display: block;
-  position: relative;
-  font-size: .8rem;
-}
-.deck-new-notice {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  inline-size: var(--new-notice-width);
-  justify-content: center;
-  white-space: nowrap;
-}
-.deck-settings > summary {
-  margin-inline-start: calc(var(--new-notice-width) + var(--actions-gap));
-}
 .deck-settings[open] > summary {
   color: var(--text);
   border-color: var(--accent);

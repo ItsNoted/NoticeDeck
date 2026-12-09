@@ -241,6 +241,7 @@ def test_site_settings_update_name_and_icon_without_docker(tmp_path):
         assert "Site name" in page.text and "Site icon" in page.text
         for path, active in (
             ("/admin", "Decks"),
+            ("/admin/notices", "Notices"),
             ("/admin/settings", "Site Settings"),
             ("/admin/push", "Push"),
         ):
@@ -248,7 +249,8 @@ def test_site_settings_update_name_and_icon_without_docker(tmp_path):
             assert 'aria-label="Admin sections"' in tab.text
             assert f'aria-current="page">{active}</a>' in tab.text
             assert all(
-                f'href="{url}"' in tab.text for url in ("/admin", "/admin/settings", "/admin/push")
+                f'href="{url}"' in tab.text
+                for url in ("/admin", "/admin/notices", "/admin/settings", "/admin/push")
             )
         token = csrf(page)
         assert (
