@@ -463,8 +463,107 @@ RADIO_SAMPLES = (
 )
 
 
+TOWN_PATH = "examples/small-town"
+TOWN_DECKS = (
+    ("Library", "library", "Library hours, new books, and community programs."),
+    (
+        "Town Council",
+        "town-council",
+        "Council meeting notices, agendas, and public comment details.",
+    ),
+)
+TOWN_SAMPLES = (
+    (
+        1,
+        "library",
+        "Library opens at noon Thursday",
+        "The building will open two hours late for a heating repair. The outside book return stays open.",
+        True,
+        610,
+    ),
+    (
+        2,
+        "library",
+        "New books are on the front display",
+        "Look for new mysteries and cookbooks by the front desk. Ask the desk to put a copy on hold.",
+        False,
+        10400,
+    ),
+    (
+        3,
+        "library",
+        "Saturday story time moves to the meeting room",
+        "Same 10:30 start. Use the main entrance; the meeting room is just past the returns desk.",
+        False,
+        92000,
+    ),
+    (
+        4,
+        "library",
+        "Seed library is taking donations",
+        "Bring clearly labeled vegetable or flower seeds to the circulation desk during regular hours.",
+        False,
+        189500,
+    ),
+    (
+        5,
+        "library",
+        "Extra copies of this month’s reading pick",
+        "There are four copies available at the desk. You can borrow one even if you aren’t attending the discussion.",
+        False,
+        365000,
+    ),
+    (
+        6,
+        "town-council",
+        "Tuesday’s council meeting moves to Town Hall",
+        "The meeting still begins at 7 p.m. Enter through the accessible side door on Willow Street.",
+        True,
+        2440,
+    ),
+    (
+        7,
+        "town-council",
+        "Tuesday agenda includes the Riverside Park path",
+        "The council will discuss resurfacing the path near the playground. A printed agenda is available at the clerk’s desk.",
+        False,
+        21300,
+    ),
+    (
+        8,
+        "town-council",
+        "Sign up to speak during public comment",
+        "The sign-in sheet opens 20 minutes before the meeting. Ask the clerk if you need help getting on the list.",
+        False,
+        122000,
+    ),
+    (
+        9,
+        "town-council",
+        "Budget workshop set for next Monday",
+        "The workshop starts at 6 p.m. in the Town Hall meeting room. Residents are welcome to attend.",
+        False,
+        263500,
+    ),
+    (
+        10,
+        "town-council",
+        "Last month’s meeting minutes are available",
+        "Read a paper copy in the Town Hall lobby or ask the clerk for one during office hours.",
+        False,
+        454000,
+    ),
+)
+
+
 # Fictional organizations and original marks, used only by the static demo.
 DEMO_BRANDS = {
+    "town": (
+        "Town of Fern Crossing",
+        "#20392c",
+        "#bcecc4",
+        '<path d="m4 9 8-4 8 4H4Zm2 2v6m4-6v6m4-6v6m4-6v6M4 19h16"/>',
+    ),
     "radio": (
         "Alder Signal Radio Club",
         "#233451",
@@ -847,6 +946,8 @@ def main():
 
     render_example(RADIO_PATH, "radio", RADIO_DECKS, RADIO_SAMPLES)
 
+    render_example(TOWN_PATH, "town", TOWN_DECKS, TOWN_SAMPLES)
+
     copy_assets()
     for deck in decks:
         route = "" if deck["is_default"] else f"decks/{deck['slug']}/"
@@ -906,6 +1007,7 @@ def main():
             "../examples/athletics/",
             "../examples/volunteers/",
             "../examples/radio-club/",
+            "../examples/small-town/",
         )
     )
     football = (OUTPUT / ATHLETICS_PATH / "decks/football/index.html").read_text()
@@ -923,6 +1025,7 @@ def main():
         (ATHLETICS_PATH, "athletics"),
         (VOLUNTEERS_PATH, "volunteers"),
         (RADIO_PATH, "radio"),
+        (TOWN_PATH, "town"),
     ):
         sample = (OUTPUT / route / "index.html").read_text()
         assert f">{DEMO_BRANDS[brand][0]}</span>" in sample, (route, brand)
@@ -941,6 +1044,12 @@ def main():
     ):
         radio_page = (OUTPUT / RADIO_PATH / route / "index.html").read_text()
         assert label in radio_page and radio_page.count("data-preview-age=") == 3
+    town_root = OUTPUT / TOWN_PATH
+    library = (town_root / "index.html").read_text()
+    council = (town_root / "decks/town-council/index.html").read_text()
+    assert library.count("data-preview-age=") == council.count("data-preview-age=") == 5
+    assert "Library opens at noon Thursday" in library and "Budget workshop" not in library
+    assert "Budget workshop" in council and "Library opens at noon Thursday" not in council
     shifts = (OUTPUT / VOLUNTEERS_PATH / "decks/shifts/index.html").read_text()
     assert "Saturday sorting shift moved to noon" in shifts and "Food drive starts" not in shifts
     print(f"Validated {len(pages)} static preview pages.")
