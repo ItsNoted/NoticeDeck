@@ -51,7 +51,7 @@ a:hover { text-decoration-thickness: 2px; }
   width: min(var(--content-width), calc(100% - 2.5rem));
   margin-inline: auto;
 }
-.masthead-inner { height: 65px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.masthead-inner { position: relative; height: 65px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .brand { display: inline-flex; min-width: 0; align-items: center; gap: .63rem; color: var(--text); text-decoration: none; font-size: 1.02rem; font-weight: 700; letter-spacing: -.035em; }
 .brand-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .brand-logo { display: block; flex: 0 0 auto; border-radius: 8px; object-fit: contain; }
@@ -75,6 +75,25 @@ a:hover { text-decoration-thickness: 2px; }
 .theme-sun, [data-theme="light"] .theme-moon { display: none; }
 [data-theme="light"] .theme-sun { display: block; }
 .quiet-button { padding-inline: .7rem; font-size: .84rem; }
+.alert-toggle {
+  display: grid; place-items: center; list-style: none;
+  width: 44px; height: 44px; border-radius: 8px;
+  color: var(--muted); cursor: pointer;
+}
+.alert-toggle::marker { content: ""; }
+.alert-toggle::-webkit-details-marker { display: none; }
+.alert-toggle:hover, .alert-help[open] .alert-toggle { background: var(--panel); color: var(--text); }
+.alert-popover {
+  position: absolute; z-index: 4;
+  inset-block-start: calc(100% - 2px); inset-inline-end: 0;
+  width: min(20rem, 100%); padding: 1rem;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 12px 30px #0003; font-size: .875rem; color: var(--body);
+}
+.alert-popover h2 { margin: 0; font-size: 1rem; line-height: 1.2; color: var(--text); }
+.alert-popover p { margin: .55rem 0 0; }
+.alert-popover strong { color: var(--text); }
+.alert-status { color: var(--accent); }
 .page-shell { padding-top: clamp(1.7rem, 6vw, 3.2rem); }
 .section-heading { display: flex; gap: .55rem 1rem; justify-content: space-between; align-items: baseline; flex-wrap: wrap; padding-bottom: .9rem; border-bottom: 1px solid var(--line); }
 .section-heading h1, .form-panel h1 { margin: 0; font-size: clamp(1.6rem, 5vw, 2rem); font-weight: 690; line-height: 1.16; letter-spacing: -.042em; }
@@ -125,10 +144,16 @@ a:hover { text-decoration-thickness: 2px; }
 .empty-state svg { color: var(--accent); }
 .empty-state h2 { color: var(--text); font-size: 1.12rem; margin: .45rem 0 .25rem; }
 .empty-state p { margin: 0; }
-.site-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.2rem 2.3rem; color: var(--muted); font-size: .82rem; }
+.site-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.2rem 2.3rem; color: var(--muted); font-size: .82rem; }
 .site-footer a, .back-link { color: var(--muted); text-decoration: none; }
 .site-footer a { display: inline-flex; align-items: center; min-height: 44px; }
 .site-footer a:hover, .back-link:hover { color: var(--text); text-decoration: underline; }
+.footer-brand { display: inline-flex; align-items: center; gap: .2rem; }
+.site-footer .footer-github {
+  display: inline-grid; place-items: center; width: 44px; height: 44px;
+  flex: 0 0 44px; border-radius: 8px;
+}
+.site-footer .footer-github:hover { color: var(--text); background: var(--panel); }
 .back-link { display: inline-flex; min-height: 44px; align-items: center; margin: -.35rem 0 .35rem; font-size: .88rem; }
 .narrow { max-width: 460px; }
 .form-panel { border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(1.1rem, 4vw, 1.65rem); background: var(--panel); }
@@ -173,3 +198,9 @@ a:hover { text-decoration-thickness: 2px; }
   .masthead-inner, .page-shell, .site-footer { width: calc(100% - 2rem); }
   .notice-pinned { padding-inline: .85rem; }
 }
+
+.alert-guide { color: var(--body); }
+.alert-guide h1, .alert-guide h2 { color: var(--text); }
+.alert-guide h2 { margin: 1.35rem 0 .45rem; font-size: 1.05rem; }
+.alert-guide ol { margin: 0; padding-inline-start: 1.3rem; }
+.alert-guide li + li { margin-top: .35rem; }

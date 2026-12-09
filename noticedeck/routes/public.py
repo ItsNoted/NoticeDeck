@@ -13,6 +13,11 @@ def feed(request: Request):
     return render(request, "feed.html", posts=list_posts(request.app.state.db_path))
 
 
+@router.get("/notifications", include_in_schema=False)
+def notifications(request: Request):
+    return render(request, "notifications.html")
+
+
 @router.get("/posts/{post_id}", include_in_schema=False)
 def detail(request: Request, post_id: int):
     post = get_post(request.app.state.db_path, post_id)
