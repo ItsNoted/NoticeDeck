@@ -76,7 +76,12 @@ def test_edit_and_delete_published_notice(publisher):
     dashboard = client.get("/admin")
     assert f'href="{base}/edit"' not in dashboard.text
     assert "Published in General" not in dashboard.text
-    notice_tab = client.get("/admin/notices")
+    category_index = client.get("/admin/notices")
+    assert 'aria-label="Notice categories"' in category_index.text
+    assert 'href="/admin/notices/general"' in category_index.text
+    assert "1 notice" in category_index.text and "Original alert" not in category_index.text
+    assert "New notice" not in category_index.text
+    notice_tab = client.get("/admin/notices/general")
     assert f'href="{base}/edit"' in notice_tab.text
     assert "Published in General" in notice_tab.text
     assert re.search(
@@ -92,7 +97,7 @@ def test_edit_and_delete_published_notice(publisher):
     assert client.post(base + "/edit", data={"csrf": csrf, "title": " "}).status_code == 400
     saved = client.post(base + "/edit", data={"csrf": csrf, "title": "Updated", "body": ""})
     assert saved.status_code == 303
-    assert saved.headers["location"] == "/admin/notices?deck=general"
+    assert saved.headers["location"] == "/admin/notices/general"
     updated = get_post(path, post_id)
     assert updated["created_at"] == original["created_at"]
     assert updated["deck_id"] == original["deck_id"]
@@ -105,7 +110,7 @@ def test_edit_and_delete_published_notice(publisher):
     )
     deleted = client.post(base + "/delete", data={"csrf": csrf, "confirm_delete": "yes"})
     assert deleted.status_code == 303
-    assert deleted.headers["location"] == "/admin/notices?deck=general"
+    assert deleted.headers["location"] == "/admin/notices/general"
     assert client.get(f"/posts/{post_id}").status_code == 404
     _publish(client, csrf, "general", "Different notice")
     assert list_posts(path)[0]["id"] > post_id
@@ -147,8 +152,8 @@ def test_manage_notice_older_than_first_page(publisher):
     first = create_post(path, "Old notice", "", False)
     for i in range(50):
         create_post(path, f"Recent notice {i}", "", False)
-    assert "Older notices" in client.get("/admin/notices").text
-    page = client.get("/admin/notices?deck=general&page=2")
+    assert "Older notices" in client.get("/admin/notices/general").text
+    page = client.get("/admin/notices/general?page=2")
     assert "Newer notices" in page.text
     assert f"/admin/decks/general/posts/{first}/edit" in page.text
 
@@ -160,14 +165,20 @@ def test_notices_tab_switches_decks_without_showing_other_notice_history(publish
     _publish(client, csrf, "general", "Latest General")
     _publish(client, csrf, "film-club", "Film announcement")
     film = list_posts(path, get_deck(path, "film-club")["id"])[0]
-    page = client.get("/admin/notices?deck=film-club")
-    assert 'href="/admin/notices?deck=film-club"' in page.text
+    page = client.get("/admin/notices/film-club")
+    assert 'href="/admin/notices/film-club"' in client.get("/admin/notices").text
+    assert 'href="/admin/notices">← All notice categories' in page.text
+    assert "New notice for Film Club" in page.text
+    assert client.get("/admin/notices?deck=film-club&page=2").headers["location"] == (
+        "/admin/notices/film-club?page=2"
+    )
     assert "Published in Film Club" in page.text
     assert f"/admin/decks/film-club/posts/{film['id']}/edit" in page.text
     assert "Older General" not in page.text
     assert client.get("/admin?deck=film-club&page=2").headers["location"] == (
-        "/admin/notices?deck=film-club&page=2"
+        "/admin/notices/film-club?page=2"
     )
-    assert client.get("/admin/notices?deck=unknown").status_code == 404
+    assert client.get("/admin/notices/unknown").status_code == 404
     assert client.post("/logout", data={"csrf": csrf}).status_code == 303
-    assert client.get("/admin/notices?deck=film-club").headers["location"] == "/login"
+    assert client.get("/admin/notices/film-club").headers["location"] == "/login"
+    assert client.get("/admin/notices").headers["location"] == "/login"

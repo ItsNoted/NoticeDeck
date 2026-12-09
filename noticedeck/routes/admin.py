@@ -172,7 +172,7 @@ def _admin_access(request: Request):
 
 
 def published_admin_url(deck_slug: str) -> str:
-    return f"/admin/notices?deck={deck_slug}"
+    return f"/admin/notices/{deck_slug}"
 
 
 def _admin_grid(
@@ -319,7 +319,7 @@ def admin(
     if deck:
         selected = _get_deck(request, deck)
         target = published_admin_url(selected["slug"])
-        return _redirect(f"{target}&page={page}" if page > 1 else target)
+        return _redirect(f"{target}?page={page}" if page > 1 else target)
     return _admin_grid(request, session.csrf)
 
 
@@ -333,16 +333,35 @@ def admin_notices(
     if redirect is not None:
         return redirect
     assert session is not None
-    path = request.app.state.db_path
-    decks = notices.list_decks(path)
-    selected = (
-        _get_deck(request, deck) if deck else next(item for item in decks if item["is_default"])
+    if deck:
+        target = published_admin_url(_get_deck(request, deck)["slug"])
+        return _redirect(f"{target}?page={page}" if page > 1 else target)
+    return render(
+        request,
+        "admin_notice_index.html",
+        decks=notices.list_decks(request.app.state.db_path, include_latest=True),
+        csrf=session.csrf,
     )
-    published, has_more = notices.list_admin_posts(path, selected["id"], page)
+
+
+@router.get("/admin/notices/{deck_slug}")
+def admin_deck_notices(
+    request: Request,
+    deck_slug: str,
+    page: Annotated[int, Query(ge=1, le=1_000_000)] = 1,
+):
+    session, redirect = _admin_access(request)
+    if redirect is not None:
+        return redirect
+    assert session is not None
+    selected = _get_deck(request, deck_slug)
+    if selected["slug"] != deck_slug:
+        target = published_admin_url(selected["slug"])
+        return _redirect(f"{target}?page={page}" if page > 1 else target)
+    published, has_more = notices.list_admin_posts(request.app.state.db_path, selected["id"], page)
     return render(
         request,
         "admin_notices.html",
-        decks=decks,
         selected_deck=selected,
         published_posts=published,
         post_page=page,
