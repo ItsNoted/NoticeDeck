@@ -252,7 +252,18 @@ a:hover { text-decoration-thickness: 2px; }
 .alert-decks { margin: .75rem 0 0; padding: 0; min-inline-size: 0; border: 0; }
 .alert-decks legend { padding: 0; font-weight: 650; color: var(--text); }
 .alert-decks p { font-size: .8rem; }
-.alert-decks label { display: flex; align-items: baseline; gap: .35rem; margin-top: .3rem; }
+.alert-decks label {
+  display: flex; align-items: center; gap: .55rem; min-height: 44px;
+  border-bottom: 1px solid var(--line); padding: .35rem .2rem; cursor: pointer;
+}
+.alert-decks[disabled] label { cursor: default; }
+.alert-decks input { flex: none; accent-color: var(--accent); width: 1rem; height: 1rem; }
+.alert-popover .primary-button { width: 100%; margin-top: .85rem; }
+[data-push-preferences] button:disabled, .alert-popover button:disabled {
+  opacity: .55; cursor: default;
+}
+.alert-popover .alert-guide-link { margin-top: .7rem; }
+.alert-guide-link a { display: inline-flex; min-height: 44px; align-items: center; }
 .alert-decks label span { min-width: 0; overflow-wrap: anywhere; }
 .alert-decks input { margin-inline-start: 0; }
 .alert-popover { max-height: min(28rem, calc(100dvh - 78px)); overflow-y: auto; }

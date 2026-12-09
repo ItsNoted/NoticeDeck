@@ -17,7 +17,10 @@ def test_public_chrome_on_feed_and_notice(tmp_path):
             assert 'aria-label="Phone alerts"' in page.text
             assert "visit-marker" not in page.text
             assert "data-visit-" not in page.text
-            assert "Choose which public decks can send alerts to this device." in page.text
+            assert 'data-push-preferences' in page.text
+            assert "Save phone alerts" in page.text
+            assert "Phone alert setup help" in page.text
+            assert 'src="/static/push.js?v=' in page.text
             assert 'href="/notifications"' in page.text
             assert "Test team" in page.text
             assert "For demonstration only." not in page.text

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Phone alert setup · {{ board_name }}{% endblock %}
 {% block layout_class %}narrow{% endblock %}
-{% block head_assets %}{% if not design_preview|default(false) %}<script src="/static/push.js" defer></script>{% endif %}{% endblock %}
+{% block head_assets %}{% if not design_preview|default(false) %}<script src="{{ script_urls['push.js'] }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
   <a class="back-link" href="/">← All updates</a>
   <section class="form-panel alert-guide">
@@ -9,24 +9,19 @@
     {% if design_preview|default(false) %}
     <p class="alert-status">For demonstration only. You can’t subscribe to alerts here.</p>
     {% else %}
-    <div data-push-preferences>
-      <p class="alert-status" data-push-status role="status">Checking whether phone alerts are available.</p>
-      <fieldset class="alert-decks" hidden><legend>Deck alerts</legend></fieldset>
-      <button class="primary-button" type="button" hidden>Save phone alerts</button>
-    </div>
-    <noscript><p>Enable JavaScript in this browser to manage phone alerts.</p></noscript>
+    {% include "_alert_preferences.html" %}
     {% endif %}
     <p>Open your team’s NoticeDeck address over HTTPS and follow the steps for your phone. You won’t need a NoticeDeck account.</p>
     <h2>On iPhone or iPad</h2>
     <ol>
       <li>Open the board in Safari and tap <strong>Share</strong>.</li>
       <li>Choose <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
-      <li>Open the board from its new Home Screen icon. Open Phone alerts, choose the decks you want, and allow notifications when prompted.</li>
+      <li>Open the board from its new Home Screen icon. Tap the bell, choose your decks, then tap Save phone alerts and allow notifications when prompted.</li>
     </ol>
     <h2>On Android</h2>
     <ol>
       <li>Open the board in a browser that supports web push, such as Chrome.</li>
-      <li>Open Phone alerts, choose the decks you want, and select <strong>Allow</strong> when your browser asks.</li>
+      <li>Tap the bell, choose your decks, tap Save phone alerts, and select <strong>Allow</strong> when your browser asks.</li>
     </ol>
     <p>Tapping an alert will take you straight to the full notice.</p>
   </section>
