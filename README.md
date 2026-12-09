@@ -6,7 +6,7 @@
 
 NoticeDeck is a notice feed for teams and communities. Share a link or QR code so people can read announcements without joining a chat or creating an account. Only people who publish need to sign in. With PWA push notifications enabled, readers can opt in to phone alerts without installing a native app.
 
-[Explore the demo examples](https://itsnoted.github.io/NoticeDeck/demo/) · [Preview the admin grid](https://itsnoted.github.io/NoticeDeck/demo/admin/)
+[Explore the demo examples](https://itsnoted.github.io/NoticeDeck/demo/) · [Preview the Decks tab](https://itsnoted.github.io/NoticeDeck/demo/admin/)
 
 ## Features
 
@@ -16,7 +16,7 @@ NoticeDeck is a notice feed for teams and communities. Share a link or QR code s
 - Switch between dark and light themes.
 
 **For admins**
-- Manage decks from a grid that shows each deck’s notice count and latest post. Admin uses a sidebar on desktop and top tabs on mobile.
+- Manage decks from a directory that shows each deck’s notice count and latest post. Admin uses a sidebar on desktop and top tabs on mobile.
 - Publish or pin a notice to a specific deck. Edit it without changing its link, or delete it with confirmation.
 - Turn RSS on or off per deck, or add a shared password. Decks are public by default.
 - Download a printable PDF or PNG flyer with a QR code for any deck.
@@ -51,23 +51,23 @@ Keep secure session cookies enabled on a networked installation. Use an **HTTPS*
 
 ### Decks
 
-The public board starts with **General**. Add a deck from the admin grid for any group that needs its own feed. Open a deck from the category list in the **Notices** tab. Use **New notice** to publish or **Edit or delete** beside a published notice. When you have more than one deck, visitors can switch between feeds without signing in.
+The public board starts with **General**. Use **Add deck** in the **Decks** tab for any group that needs its own feed. Open a deck from the category list in the **Notices** tab. Use **New notice** to publish or **Edit or delete** beside a published notice. When you have more than one deck, visitors can switch between feeds without signing in.
 
 Renaming a deck updates its URL slug. Older deck links redirect, and the deck keeps its notification channel ID. You can rename the default deck, but you can’t delete it. If you delete another deck, its notices move to the default deck and keep their original links.
 
 ### QR flyers
 
-Open **Settings** on a deck card to download its flyer as a PDF for printing or a PNG for sharing. The QR code contains only the deck link. If the deck is protected, share the password separately.
+Open **Settings** in the deck’s row to download its flyer as a PDF for printing or a PNG for sharing. The QR code contains only the deck link. If the deck is protected, share the password separately.
 
 By default, flyers use the NoticeDeck address open in the browser. If you sign in through a private address but people should use a different URL, set `NOTICEDECK_PUBLIC_URL` to the public HTTPS address before making flyers. Scan a test print to make sure it opens the right deck.
 
 ### Deck RSS
 
-Public decks offer RSS by default. In the admin grid, open a deck’s **Settings** to turn off its RSS feed without hiding the board. The feed icon disappears and its URL stops serving notices. Password protection always turns off RSS access, even if RSS is enabled in settings.
+Public decks offer RSS by default. In the Decks tab, open a deck’s **Settings** to turn off its RSS feed without hiding the board. The feed icon disappears and its URL stops serving notices. Password protection always turns off RSS access, even if RSS is enabled in settings.
 
 ### Deck passwords
 
-Existing and new decks are public unless an admin sets a password. Open **Settings** on the deck card in the admin grid. Readers use a separate NoticeDeck password screen, with no account needed. Use HTTPS when readers enter a password over the network.
+Existing and new decks are public unless an admin sets a password. Open **Settings** in the deck’s row in the Decks tab. Readers use a separate NoticeDeck password screen, with no account needed. Use HTTPS when readers enter a password over the network.
 
 A protected deck’s notices also require its password at their direct links. RSS is unavailable for that deck. Removing the password makes its notices public again. A protected deck with notices can’t be deleted while locked, so those notices can’t accidentally move to a public deck. Protection does not erase copies someone already saved while the deck was public.
 

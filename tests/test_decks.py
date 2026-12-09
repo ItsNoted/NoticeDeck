@@ -230,3 +230,18 @@ def test_private_notice_totals_are_uncapped_and_follow_deck_deletion(publisher):
         "general": 62,
         "empty": 0,
     }
+
+
+def test_add_deck_has_own_page_and_preserves_validation(publisher):
+    client, token, _path = publisher
+    index = client.get("/admin")
+    assert 'href="/admin/new-deck"' in index.text and 'id="deck-name"' not in index.text
+    form = client.get("/admin/new-deck")
+    assert form.status_code == 200 and 'id="deck-name"' in form.text
+    rejected = _create(client, token, "General", "Keep this input")
+    assert rejected.status_code == 409
+    assert 'id="deck-name"' in rejected.text and "Keep this input" in rejected.text
+    assert _create(client, token, "Club Notes").headers["location"] == "/admin"
+    assert "Club Notes" in client.get("/admin").text
+    client.post("/logout", data={"csrf": token})
+    assert client.get("/admin/new-deck").headers["location"] == "/login"
