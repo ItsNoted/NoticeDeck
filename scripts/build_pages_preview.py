@@ -471,6 +471,11 @@ TOWN_DECKS = (
         "town-council",
         "Council meeting notices, agendas, and public comment details.",
     ),
+    (
+        "Town Events",
+        "town-events",
+        "Public events, schedule changes, and things to do around town.",
+    ),
 )
 TOWN_SAMPLES = (
     (
@@ -552,6 +557,46 @@ TOWN_SAMPLES = (
         "Read a paper copy in the Town Hall lobby or ask the clerk for one during office hours.",
         False,
         454000,
+    ),
+    (
+        11,
+        "town-events",
+        "Saturday farmers market moves to the fire hall",
+        "Same 9 a.m. opening. Use the side lot on Willow Street; the usual square is closed for repairs.",
+        True,
+        1520,
+    ),
+    (
+        12,
+        "town-events",
+        "Winter lights walk starts at 5:30 Friday",
+        "Meet at the fountain in Town Square. The route is a half-mile loop with cocoa at the finish.",
+        False,
+        15700,
+    ),
+    (
+        13,
+        "town-events",
+        "Community craft fair adds a quiet hour",
+        "Stop in between 9 and 10 before the music starts. The fair runs until 2 at the recreation hall.",
+        False,
+        72900,
+    ),
+    (
+        14,
+        "town-events",
+        "Signups open for the town photo walk",
+        "Meet at the covered bridge Sunday at 2. Bring any camera or just your phone.",
+        False,
+        212400,
+    ),
+    (
+        15,
+        "town-events",
+        "Bring a mug to the holiday singalong",
+        "The community choir starts at 6 on the Town Hall steps. Hot cider will be available while it lasts.",
+        False,
+        331200,
     ),
 )
 
@@ -1050,6 +1095,9 @@ def main():
     assert library.count("data-preview-age=") == council.count("data-preview-age=") == 5
     assert "Library opens at noon Thursday" in library and "Budget workshop" not in library
     assert "Budget workshop" in council and "Library opens at noon Thursday" not in council
+    events = (town_root / "decks/town-events/index.html").read_text()
+    assert events.count("data-preview-age=") == 5
+    assert "farmers market moves to the fire hall" in events and "Budget workshop" not in events
     shifts = (OUTPUT / VOLUNTEERS_PATH / "decks/shifts/index.html").read_text()
     assert "Saturday sorting shift moved to noon" in shifts and "Food drive starts" not in shifts
     print(f"Validated {len(pages)} static preview pages.")
