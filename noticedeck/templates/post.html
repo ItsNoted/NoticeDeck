@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% from "_post.html" import notice %}
+{% block title %}{{ post.title }} · NoticeDeck{% endblock %}
+{% block content %}
+  <a class="back-link" href="/">← All updates</a>
+  {{ notice(post, true) }}
+{% endblock %}

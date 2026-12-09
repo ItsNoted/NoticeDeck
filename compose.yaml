@@ -1,0 +1,17 @@
+services:
+  noticedeck:
+    build: .
+    ports:
+      - "0.0.0.0:8080:8080"
+    environment:
+      NOTICEDECK_COOKIE_SECURE: "true"
+    volumes:
+      - noticedeck-data:/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+
+volumes:
+  noticedeck-data:

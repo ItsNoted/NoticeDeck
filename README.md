@@ -1,1 +1,54 @@
 # NoticeDeck
+
+A public bulletin board for teams and communities. Readers can open the page and see the latest notices without an account. Only people who publish need to sign in.
+
+The first version includes a responsive public feed, shareable post links, pinned notices, and a publishing screen. Dark mode is the default; switch to light mode with the moon control. Post timestamps show how long ago they were published, with the exact date available on the time element.
+
+## Run with Docker
+
+```sh
+git clone https://github.com/ItsNoted/NoticeDeck.git
+cd NoticeDeck
+docker compose up --build -d
+```
+
+On the Docker host, open `http://localhost:8080`. From another device on the same network, replace `localhost` with the Docker host's LAN address, for example `http://192.168.1.10:8080`. The app listens on `0.0.0.0:8080` and Compose publishes port 8080 on all IPv4 interfaces. `0.0.0.0` is a listen address, not the address to type into a browser. Use your host firewall to limit direct access; don't forward this HTTP port from your router.
+
+The named volume holds the SQLite database and first-run setup details. Back it up as a unit with the app stopped, or use SQLite's online backup tooling. Don't run `docker compose down -v` unless you intend to delete the data.
+
+### First admin login
+
+1. Read the private, one-time setup code on the Docker host:
+
+   ```sh
+   docker compose exec noticedeck cat /data/setup-code.txt
+   ```
+
+2. Open `/login` and enter **NoticeDeck** for both the username and the temporary password, plus the setup code. Keep the code private.
+3. Set a new password of at least 10 characters before you can publish. The temporary password and setup code stop working after the change.
+
+Keep secure session cookies enabled on a networked installation. Use an **HTTPS** reverse proxy for admin access from another device. For local development only, you can set `NOTICEDECK_COOKIE_SECURE=false` and bind the dev server to loopback.
+
+### HTTPS and phone notifications
+
+The public feed can be read over ordinary HTTP on a trusted LAN. **Web Push requires HTTPS on the address people actually open on their phones.** An HTTP LAN URL is not a suitable push setup, even if it loads the feed. On iPhone, people must also [add the site to their Home Screen and allow notifications](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/).
+
+This first version does not send push notifications yet. The public feed and admin publishing work without a push service.
+
+## Local development
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install -e '.[dev]'
+NOTICEDECK_COOKIE_SECURE=false uvicorn noticedeck.app:app --reload --host 127.0.0.1 --port 8080
+```
+
+In another terminal, run `python -m pytest` and `ruff check .`. Local data is written to `./data` by default; set `NOTICEDECK_DATA_DIR` to use a different directory.
+
+## Project layout
+
+- `noticedeck/`: application setup, storage, authentication, and route modules.
+- `noticedeck/templates/`: server-rendered public and publishing pages.
+- `noticedeck/static/`: CSS, icons, and small JavaScript enhancements.
+- `tests/`: behavior and regression tests.

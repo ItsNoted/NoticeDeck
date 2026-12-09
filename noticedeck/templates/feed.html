@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_post.html" import notice %}
+{% block content %}
+  <div class="section-heading">
+    <h1>Latest updates</h1>
+    <span class="feed-label"><span class="feed-dot" aria-hidden="true"></span>Public feed</span>
+  </div>
+  {% if posts %}
+  <div class="notice-list">
+    {% for post in posts %}{{ notice(post) }}{% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <svg width="27" height="27" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm2 5h8m-8 4h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    <h2>No updates yet</h2>
+    <p>New announcements will appear here.</p>
+  </div>
+  {% endif %}
+{% endblock %}
