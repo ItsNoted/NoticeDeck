@@ -35,6 +35,8 @@ The public feed can be read over ordinary HTTP on a trusted LAN. **Web Push requ
 
 This first version does not send push notifications yet. The public feed and admin publishing work without a push service.
 
+When Web Push is added, tapping an alert will open the original notice on the web, not the feed. The notification shows a short preview; the permanent notice page contains the complete message and is readable without an account.
+
 ## Local development
 
 ```sh
