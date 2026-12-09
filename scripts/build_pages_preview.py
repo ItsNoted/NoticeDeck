@@ -53,7 +53,7 @@ SAMPLES = (
     ),
     (
         5,
-        "board-games",
+        "game-club",
         "Friday game night is in Room 214",
         "Doors open at 6:30. There’s a beginner table, and you don’t need to bring a game.",
         False,
@@ -69,7 +69,7 @@ SAMPLES = (
     ),
     (
         7,
-        "board-games",
+        "game-club",
         "Two seats opened up for Saturday’s tournament",
         "Sign up at the front desk by Friday at noon. First-timers are welcome.",
         False,
@@ -89,7 +89,7 @@ SAMPLES = (
 def make_fixture():
     specs = (
         ("General", "general", "Campus events and shared club updates."),
-        ("Board Games", "board-games", "Game nights, open seats, and tournaments."),
+        ("Game Club", "game-club", "Game nights, open seats, and campus tournaments."),
         ("Film Club", "film-club", "Screenings and student film projects."),
         ("Club Officers", "club-officers", ""),
     )
@@ -331,6 +331,22 @@ def main():
             )
             assert data.startswith(magic), path
             path.write_bytes(data)
+    # Keep earlier sample flyers and RSS subscriptions useful after the Game Club rename.
+    old = OUTPUT / "decks/board-games"
+    old.mkdir(parents=True, exist_ok=True)
+    (old / "index.html").write_text(
+        '<!doctype html><html lang="en"><meta charset="utf-8">'
+        '<meta name="robots" content="noindex, nofollow">'
+        '<meta http-equiv="refresh" content="0; url=../game-club/">'
+        '<title>Game Club · NoticeDeck</title>'
+        '<p><a href="../game-club/">Continue to Game Club</a></p></html>'
+    )
+    (old / "rss.xml").write_bytes((OUTPUT / "decks/game-club/rss.xml").read_bytes())
+    for file_type in ("pdf", "png"):
+        folder = OUTPUT / "static/flyers"
+        (folder / f"board-games.{file_type}").write_bytes(
+            (folder / f"game-club.{file_type}").read_bytes()
+        )
     (OUTPUT / ".nojekyll").write_text("\n")
     for path in pages:
         validate(path)
