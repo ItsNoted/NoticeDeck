@@ -2,7 +2,21 @@
 
 A public bulletin board for teams and communities. Readers can open the page and see the latest notices without an account. Only people who publish need to sign in.
 
-The first version includes a responsive public feed, shareable post links, pinned notices, and a publishing screen. Dark mode is the default; switch to light mode with the moon control. Post timestamps show how long ago they were published, with the exact date available on the time element.
+[Try the read-only demo](https://itsnoted.github.io/NoticeDeck/) · [Preview the admin grid](https://itsnoted.github.io/NoticeDeck/demo/admin/)
+
+## Features
+
+**For readers**
+- Browse each deck without an account and share links to individual notices.
+- See pinned notices, relative timestamps, and a divider for new notices since your last visit.
+- Switch between dark and light themes.
+
+**For admins**
+- Create, rename, and delete decks from a grid that shows each deck’s latest notice.
+- Publish or pin a notice to a specific deck with the destination shown in the composer.
+- Set a team name and logo. First sign-in requires a one-time setup code and a new password.
+
+**Not available yet:** Real push notifications and subscriptions. The demo shows the opt-in design without asking for permission.
 
 ## Run with Docker
 
