@@ -750,9 +750,9 @@ def relative_links(html, prefix, ages, board_path=""):
             path = "demo/" + path
         if not path.startswith("static/") and not path.endswith(".xml"):
             path = path.rstrip("/") + "/"
-        return f'href="{prefix}{path}"'
+        return f'href="{prefix}{path}{match[2] or ""}"'
 
-    html = re.sub(r'href="/([^"#?]*)"', link, html)
+    html = re.sub(r'href="/([^"#?]*)(#[^"]*)?"', link, html)
     html = html.replace('src="/static/', f'src="{prefix}static/')
     for date, age in ages.items():
         html = html.replace(f'datetime="{date}"', f'datetime="{date}" data-preview-age="{age}"')
@@ -805,6 +805,7 @@ def validate(path):
 def main():
     decks, posts, ages = make_fixture()
     for deck in decks:
+        deck["manage_url"] = f"/admin/decks/{deck['slug']}/notices"
         for file_type in ("pdf", "png"):
             deck[f"flyer_{file_type}_url"] = f"/static/flyers/{deck['slug']}.{file_type}"
     general = decks[0]
@@ -863,6 +864,25 @@ def main():
             )
         )
 
+    def render_admin(deck, output):
+        return render(
+            "admin",
+            output,
+            renaming_deck=None,
+            deleting_deck=None,
+            error=None,
+            selected_deck=deck,
+            published_posts=sorted(
+                (
+                    post
+                    for post in posts
+                    if post["deck_id"] == deck["id"] and not deck["is_protected"]
+                ),
+                key=lambda post: (post["created_at"], post["id"]),
+                reverse=True,
+            ),
+        )
+
     index = render_deck(general, "")
     pages = [
         index,
@@ -874,7 +894,7 @@ def main():
             team_logo_url=None,
         ),
         render("notifications", "notifications"),
-        render("admin", "demo/admin", renaming_deck=None, deleting_deck=None, error=None),
+        render_admin(general, "demo/admin"),
         render("push", "demo/admin/push"),
         render(
             "site_settings",
@@ -896,9 +916,9 @@ def main():
                 "composer",
                 f"demo/admin/decks/{slug}",
                 deck=deck,
-                posts=[p for p in posts if p["deck_id"] == deck["id"]],
             )
         )
+        pages.append(render_admin(deck, f"demo/admin/decks/{slug}/notices"))
     for post in posts:
         deck = decks[post["deck_id"] - 1]
         pages.append(render("post", f"posts/{post['id']}", post=post, deck=deck, active_deck=deck))
@@ -909,6 +929,7 @@ def main():
                     f"demo/admin/decks/{deck['slug']}/posts/{post['id']}/edit",
                     post=post,
                     deck=deck,
+                    published_url=deck["manage_url"] + "#published",
                     error=None,
                 )
             )
@@ -1041,6 +1062,11 @@ def main():
     (OUTPUT / ".nojekyll").write_text("\n")
     for path in pages:
         validate(path)
+    sample_admin = (OUTPUT / "demo/admin/index.html").read_text()
+    assert "Manage notices" in sample_admin and "Edit or delete" in sample_admin
+    assert 'id="published"' in sample_admin and "/notices/#published" in sample_admin
+    sample_composer = (OUTPUT / "demo/admin/decks/general/index.html").read_text()
+    assert 'id="published"' not in sample_composer
     book_club = (OUTPUT / "decks/book-club/index.html").read_text()
     book_ages = re.findall(r'data-preview-age="([0-9]+)"', book_club)
     assert len(book_ages) == len(set(book_ages)) == 7

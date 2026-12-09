@@ -1,0 +1,24 @@
+<section class="published" id="published" aria-labelledby="published-title" tabindex="-1">
+  <h2 id="published-title">Published in {{ selected_deck.name }}</h2>
+  {% if not published_posts %}
+    <p class="published-empty">{{ 'No notices on this page.' if post_page|default(1) > 1 else 'No notices published in this deck yet.' }}</p>
+  {% else %}
+  <ul class="published-list">
+    {% for post in published_posts %}
+    <li>
+      <div>
+        <a href="/posts/{{ post.id }}">{{ post.title }}</a>
+        <time class="notice-time" datetime="{{ post.created_at }}" title="{{ post.created_at }}" data-relative-time>{{ post.relative_time }}</time>
+      </div>
+      <a class="deck-action" href="/admin/decks/{{ selected_deck.slug }}/posts/{{ post.id }}/edit" aria-label="Edit or delete: {{ post.title }}">Edit or delete</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if not design_preview|default(false) and (post_has_more or post_page > 1) %}
+  <nav class="deck-nav" aria-label="Published notices pages">
+    {% if post_page > 1 %}<a href="?deck={{ selected_deck.slug }}&amp;page={{ post_page - 1 }}#published">Newer notices</a>{% endif %}
+    {% if post_has_more %}<a href="?deck={{ selected_deck.slug }}&amp;page={{ post_page + 1 }}#published">Older notices</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>

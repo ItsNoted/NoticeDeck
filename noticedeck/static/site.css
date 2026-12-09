@@ -195,11 +195,15 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .primary-button:hover { filter: brightness(.91); }
 .form-error { margin: 0 0 .55rem; padding: .6rem .75rem; border-radius: 7px; background: var(--danger-bg); color: var(--danger); }
-.published { margin-top: 1.4rem; }
+.published { margin-top: 1.5rem; padding-top: .95rem; border-top: 1px solid var(--line); scroll-margin-top: 1rem; }
 .published h2 { margin: 0 0 .3rem; font-size: 1.05rem; }
 .published-list { list-style: none; padding: 0; margin: 0; }
 .published-list li { display: flex; justify-content: space-between; gap: .8rem; padding-block: .65rem; border-bottom: 1px solid var(--line); }
-.published-list li a { overflow-wrap: anywhere; }
+.published-list li > div { min-width: 0; }
+.published-list li > div a { overflow-wrap: anywhere; }
+.published-list time { display: block; margin-top: .25rem; color: var(--muted); }
+.published-list .deck-action { flex: none; align-self: center; }
+.published-empty { color: var(--muted); margin: .3rem 0; }
 @media (max-width: 380px) {
   .masthead-inner, .page-shell, .site-footer { width: calc(100% - 2rem); }
   .notice-pinned { padding-inline: .85rem; }
@@ -320,3 +324,8 @@ a:hover { text-decoration-thickness: 2px; }
   background: var(--panel-soft);
 }
 .admin-tabs a[aria-current="page"] { box-shadow: inset 0 -2px var(--accent); }
+
+.deck-card-notices { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 .4rem; margin: -.3rem 0 .15rem; }
+.deck-card-latest .deck-manage { display: inline-flex; min-height: 44px; align-items: center; font-weight: 650; color: var(--accent); }
+.deck-card-latest-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.deck-card-latest-row .deck-edit-latest { flex: none; color: var(--accent); }
