@@ -12,7 +12,7 @@ NoticeDeck is a notice feed for teams and communities. Share a link or QR code s
 
 **For readers**
 - Browse each deck without an account, follow it with its RSS icon, or share an individual notice.
-- See pinned notices, relative timestamps, and a divider for new notices since your last visit.
+- See pinned notices and relative timestamps.
 - Switch between dark and light themes.
 
 **For admins**
@@ -96,8 +96,6 @@ services:
 ```
 
 Run `docker compose up -d` to apply the override. The new name and logo show in the header, and NoticeDeck is credited in the footer.
-
-The optional **New since your last visit** divider is remembered in the browser on that device. It only appears when there are both newer and older notices to separate. Pinned notices are not used to place it. No account or server-side tracking is required.
 
 ## Local development
 
