@@ -77,7 +77,13 @@ The public feed can be read over ordinary HTTP on a trusted LAN. **Web Push requ
 
 1. Open the board over HTTPS and sign in as admin. In the **Push** tab, enter a contact email and choose **Set up and enable**. NoticeDeck stores its push keys in your data volume. The contact address goes to the browser’s push provider, not other readers.
 2. Open the header bell on the device you want to test, go to **Phone alerts**, and opt in to a public deck. On iPhone or iPad, do this from the Home Screen app.
-3. On that same device, open **Admin → Push** and choose **Send test to this device**. A provider accepting the test is not proof that your phone displayed it.
+3. On that same device, open **Admin → Push** and choose **Send test to this device**. Check that the notification appears.
+
+#### Who delivers the alerts?
+
+NoticeDeck uses [standard Web Push](https://web.dev/articles/push-notifications-how-push-works), not text messages. When someone opts in, their browser gives your NoticeDeck server a subscription for that device. When you publish an alert, your server sends the encrypted short message to the push service selected by that browser. On iPhone and iPad, that's [Apple Push Notification service](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/). The device can show the alert even when the board isn't open.
+
+Your server keeps the notices, subscriptions, and push keys. There's no hosted NoticeDeck relay, SMS account, or separate push API key to configure. Your server does need outbound HTTPS access to the browser push services. [Provider acceptance](https://www.rfc-editor.org/rfc/rfc8030.html#section-5) means the service took the message, not that the phone displayed it.
 
 New notices in public decks can send their short alert text to opted-in browsers. The longer details stay on the original notice page, which opens when you tap the alert. Edits don’t send another alert. Protected decks never send push alerts; a browser can pick which public decks to follow or unsubscribe. Delivery is best effort, with no queued retries, and can be paused in **Push**. The board still works without push.
 
