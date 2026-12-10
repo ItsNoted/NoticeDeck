@@ -16,6 +16,12 @@
   {% else %}
   <h2><a href="/posts/{{ post.id }}">{{ post.title }}</a></h2>
   {% endif %}
-  {% if standalone and post.body %}<p class="notice-body">{{ post.body }}</p>{% endif %}
+  {% if post.body %}
+    {% if standalone %}
+    <p class="notice-body">{{ post.body }}</p>
+    {% else %}
+    <p class="notice-body notice-excerpt">{{ post.body.split()|join(' ')|truncate(120, false, '…', 0) }}</p>
+    {% endif %}
+  {% endif %}
 </article>
 {%- endmacro %}

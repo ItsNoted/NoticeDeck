@@ -33,7 +33,7 @@
       <p class="field-hint" id="alert-text-help">This is the short message people see in the feed.</p>
       <label for="body">More details (optional)</label>
       <textarea id="body" name="body" rows="6" aria-describedby="notice-details-help" maxlength="4000">{{ draft_body|default('') }}</textarea>
-      <p class="field-hint" id="notice-details-help">These details appear when someone opens the notice.</p>
+      <p class="field-hint" id="notice-details-help">A short preview appears in the feed. The full details appear when someone opens the notice.</p>
       <label class="check-row" for="pinned"><input id="pinned" type="checkbox" name="pinned" value="true"{% if draft_pinned %} checked{% endif %}> Pin this notice</label>
       <button class="primary-button" type="submit">Publish notice</button>
     </form>

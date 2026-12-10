@@ -151,8 +151,8 @@ def test_forced_change_revokes_setup_and_allows_publishing(client, tmp_path):
     page = client.get("/").text
     assert page.index("Pinned notice") < page.index("Newer unpinned")
     assert "<script>alert" not in page
-    assert "&lt;script&gt;" not in page
-    assert "Newer update" not in page
+    assert "&lt;script&gt;" in page
+    assert 'class="notice-body notice-excerpt">Newer update</p>' in page
     assert "Newer update" in client.get("/posts/2").text
     assert re.search(r'<time\b[^>]+datetime="[^"]+Z"', page)
     assert re.search(r"\b\d+s ago\b", page)
@@ -227,9 +227,28 @@ def test_alert_can_be_published_without_details(client, tmp_path):
     assert published.headers["Location"] == "/admin"
     feed = client.get("/").text
     assert '<a href="/posts/1">Alert only</a>' in feed
+    assert 'class="notice-body notice-excerpt"' not in feed
     detail = client.get("/posts/1").text
     assert "<h1>Alert only</h1>" in detail
     assert 'class="notice-body"' not in detail
+
+
+def test_feed_only_shows_a_bounded_details_preview(client, tmp_path):
+    assert claim(client, tmp_path).headers["Location"] == "/admin"
+    token = csrf(client.get("/admin/decks/general"))
+    body = "First line.\n\n" + "Additional details. " * 10 + "Only on the notice page."
+    published = client.post(
+        "/admin/posts", data={"csrf": token, "title": "Alert with details", "body": body}
+    )
+    assert published.status_code == 303
+    feed = client.get("/").text
+    excerpt = re.search(r'class="notice-body notice-excerpt">([^<]+)</p>', feed)
+    assert excerpt
+    assert excerpt[1].startswith("First line. Additional details.")
+    assert len(excerpt[1]) <= 120
+    assert excerpt[1].endswith("…")
+    assert "Only on the notice page." not in feed
+    assert body in client.get("/posts/1").text
 
 
 def test_site_settings_update_name_and_icon_without_docker(tmp_path):

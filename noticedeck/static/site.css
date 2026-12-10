@@ -145,6 +145,7 @@ a:hover { text-decoration-thickness: 2px; }
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.notice-excerpt { font-size: .875rem; line-height: 1.5; white-space: normal; }
 .notice-standalone { padding-bottom: 1.6rem; }
 .notice-standalone h1 { font-size: clamp(1.55rem, 6vw, 2.18rem); margin-block: .55rem .75rem; }
 .empty-state { text-align: center; padding: clamp(2.5rem, 10vw, 4.2rem) 1rem; color: var(--muted); border-bottom: 1px solid var(--line); }
@@ -249,6 +250,17 @@ a:hover { text-decoration-thickness: 2px; }
 .deck-nav a:hover { background: var(--panel); color: var(--text); }
 .deck-nav a[aria-current="page"] {
   background: var(--panel); border-color: var(--line); color: var(--accent); font-weight: 650;
+}
+@media (max-width: 640px) {
+  .deck-nav-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+  .deck-nav-strip a { flex: 0 0 auto; white-space: nowrap; }
+  .deck-nav-strip a:focus-visible { outline-offset: -2px; }
+  .deck-nav-strip svg { flex: none; }
+  .deck-nav-strip .deck-nav-name { overflow: hidden; text-overflow: ellipsis; }
 }
 .alert-decks { margin: .75rem 0 0; padding: 0; min-inline-size: 0; border: 0; }
 .alert-decks legend { padding: 0; font-weight: 650; color: var(--text); }
