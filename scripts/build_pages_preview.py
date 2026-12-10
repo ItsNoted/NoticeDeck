@@ -18,6 +18,7 @@ PROJECT = Path(__file__).resolve().parents[1]
 SOURCE = PROJECT / "noticedeck"
 OUTPUT = PROJECT / "dist/pages-preview"
 PAGES_ASSETS = PROJECT / "scripts/pages_assets"
+DEMO_MOBILE_NAV = PROJECT / "scripts/demo_mobile_nav"
 REPO = "https://github.com/ItsNoted/NoticeDeck"
 PAGES = "https://itsnoted.github.io/NoticeDeck/"
 
@@ -765,7 +766,7 @@ def relative_links(html, prefix, ages, board_path=""):
     def link(match):
         path = match[1]
         if path == "":
-            return f'href="{prefix}{board_path + "/" if board_path else ""}"'
+            return f'href="{prefix}{board_path + "/" if board_path else ""}{match[2] or ""}"'
         if board_path and (
             path in {"rss.xml", "notifications"} or path.startswith(("posts/", "decks/"))
         ):
@@ -840,6 +841,11 @@ def main():
             deck[f"flyer_{file_type}_url"] = f"/static/flyers/{deck['slug']}.{file_type}"
     general = decks[0]
     env = preview_environment()
+    mobile_nav = env.from_string((DEMO_MOBILE_NAV / "nav.html").read_text())
+    mobile_nav_assets = {
+        extension: sha256((DEMO_MOBILE_NAV / f"nav.{extension}").read_bytes()).hexdigest()[:16]
+        for extension in ("css", "js")
+    }
     common = {
         "design_preview": True,
         "demo_mode": True,
@@ -854,7 +860,24 @@ def main():
         path = OUTPUT / output / "index.html"
         path.parent.mkdir(parents=True, exist_ok=True)
         prefix = "../" * len(Path(output).parts) or "./"
-        html = env.get_template(name + ".html").render(**(common | context))
+        page_context = common | context
+        html = env.get_template(name + ".html").render(**page_context)
+        if name in {"feed", "post"}:
+            html = html.replace(
+                'content="width=device-width, initial-scale=1"',
+                'content="width=device-width, initial-scale=1, viewport-fit=cover"',
+                1,
+            ).replace(
+                "</body>", mobile_nav.render(feed_page=name == "feed", **page_context) + "</body>",
+                1,
+            ).replace(
+                "</head>",
+                f'  <link rel="stylesheet" href="/static/demo-mobile-nav.css'
+                f'?v={mobile_nav_assets["css"]}">\n'
+                f'  <script src="/static/demo-mobile-nav.js'
+                f'?v={mobile_nav_assets["js"]}" defer></script>\n</head>',
+                1,
+            )
         if name == "feed" and '<nav class="deck-nav deck-nav-strip"' in html:
             html = html.replace(
                 "</head>",
@@ -876,6 +899,9 @@ def main():
 
     def copy_assets():
         copytree(SOURCE / "static", OUTPUT / "static", dirs_exist_ok=True)
+        for extension in mobile_nav_assets:
+            src = DEMO_MOBILE_NAV / f"nav.{extension}"
+            (OUTPUT / f"static/demo-mobile-nav.{extension}").write_bytes(src.read_bytes())
         copytree(PAGES_ASSETS, OUTPUT / "static/pages", dirs_exist_ok=True)
         for key, (_, background, ink, mark) in DEMO_BRANDS.items():
             icon = OUTPUT / brand_icon(key).lstrip("/")
