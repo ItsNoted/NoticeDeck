@@ -9,14 +9,13 @@ from urllib.parse import urlsplit
 
 from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader, select_autoescape
 
-from noticedeck.assets import stylesheet_urls
+from noticedeck.assets import stylesheet_urls, versioned_urls
 from noticedeck.flyers import render_flyer
 from noticedeck.rss import render_rss
 
 PROJECT = Path(__file__).resolve().parents[1]
 SOURCE = PROJECT / "noticedeck"
 OUTPUT = PROJECT / "dist/pages-preview"
-PAGES_ASSETS = PROJECT / "scripts/pages_assets"
 REPO = "https://github.com/ItsNoted/NoticeDeck"
 PAGES = "https://itsnoted.github.io/NoticeDeck/"
 
@@ -738,6 +737,7 @@ def preview_environment():
         autoescape=select_autoescape(("html",)),
     )
     env.globals["css_urls"] = stylesheet_urls(SOURCE / "static")
+    env.globals["script_urls"] = versioned_urls(SOURCE / "static", "*.js")
     return env
 
 
@@ -835,13 +835,6 @@ def main():
         path.parent.mkdir(parents=True, exist_ok=True)
         prefix = "../" * len(Path(output).parts) or "./"
         html = env.get_template(name + ".html").render(**(common | context))
-        if name == "feed" and '<nav class="deck-nav deck-nav-strip"' in html:
-            html = html.replace(
-                "</head>",
-                '  <link rel="stylesheet" href="/static/pages/demo-deck-cue.css">\n'
-                '  <script src="/static/pages/demo-deck-cue.js" defer></script>\n</head>',
-                1,
-            )
         path.write_text(relative_links(html, prefix, sample_ages, board_path))
         return path
 
@@ -856,7 +849,6 @@ def main():
 
     def copy_assets():
         copytree(SOURCE / "static", OUTPUT / "static", dirs_exist_ok=True)
-        copytree(PAGES_ASSETS, OUTPUT / "static/pages", dirs_exist_ok=True)
         for key, (_, background, ink, mark) in DEMO_BRANDS.items():
             icon = OUTPUT / brand_icon(key).lstrip("/")
             icon.parent.mkdir(parents=True, exist_ok=True)
