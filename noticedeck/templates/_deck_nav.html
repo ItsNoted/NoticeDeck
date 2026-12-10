@@ -1,5 +1,5 @@
-{% macro deck_nav(decks, deck, label='Decks', extra_class='') %}
-<nav class="deck-nav deck-nav-strip{% if extra_class %} {{ extra_class }}{% endif %}" aria-label="{{ label }}">
+{% macro deck_nav(decks, deck, label='Decks', extra_class='', nav_id='') %}
+<nav class="deck-nav deck-nav-strip{% if extra_class %} {{ extra_class }}{% endif %}"{% if nav_id %} id="{{ nav_id }}"{% endif %} aria-label="{{ label }}">
   {% for listed_deck in decks %}
   {% set deck_url = listed_deck.public_url|default('/' if listed_deck.is_default else '/decks/' ~ listed_deck.slug) %}
   <a href="{{ deck_url }}"{% if deck and deck.slug == listed_deck.slug %} aria-current="page"{% endif %}{% if listed_deck.is_protected %} aria-label="{{ listed_deck.name }} (protected deck)"{% endif %}>

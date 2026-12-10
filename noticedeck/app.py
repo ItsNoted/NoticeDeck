@@ -44,7 +44,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.templates = Jinja2Templates(directory=PACKAGE_DIR / "templates")
     application.state.templates.env.globals["css_urls"] = stylesheet_urls(PACKAGE_DIR / "static")
     application.state.templates.env.globals["script_urls"] = versioned_urls(
-        PACKAGE_DIR / "static", "push.js"
+        PACKAGE_DIR / "static", "*.js"
     )
     application.mount(
         "/static", StaticFiles(directory=PACKAGE_DIR / "static", check_dir=False), name="static"
