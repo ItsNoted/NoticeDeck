@@ -136,6 +136,8 @@ These ideas are planned, not available yet.
 - [ ] **Reusable notice templates:** Give each template an internal name and optional fill-in fields, then use it to draft a title, short alert, and optional details. Staff choose the deck separately and can edit the draft before sending.
 - [ ] **Preview a push on your own phone:** Send a draft’s actual notification to your own subscribed device before publishing, without notifying the deck’s subscribers.
 - [ ] **Temporary decks:** Give a short-lived event or project its own feed and QR code, then archive the deck without breaking links to past notices.
+- [ ] **Tappable locations:** Add an optional venue or address to a notice and show a Directions button that opens the reader’s maps app.
+- [ ] **Upcoming events calendar:** Let readers switch from a deck’s feed to a calendar of upcoming events, organized by the event date and time rather than when each notice was posted.
 
 ## Temporary design preview
 
