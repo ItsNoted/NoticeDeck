@@ -134,6 +134,7 @@ a:hover { text-decoration-thickness: 2px; }
   letter-spacing: -.024em;
   overflow-wrap: anywhere;
 }
+.notice-list .notice h2 { font-size: clamp(1.0625rem, 4.2vw, 1.1875rem); }
 .notice h2 a { color: inherit; text-decoration: none; }
 .notice h2 a:hover { text-decoration: underline; }
 .notice-body {
