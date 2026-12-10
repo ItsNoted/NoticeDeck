@@ -14,7 +14,7 @@
   <section class="form-panel">
     <h1>New notice</h1>
     <div class="posting-target"><span>Posting to</span> <strong>{{ deck.name }}</strong></div>
-    <p class="form-intro">{% if deck.is_protected %}Only readers with the deck password can read notices here; this deck doesn’t send push alerts.{% else %}Anyone can read notices in this deck. If push is enabled, subscribers receive the alert text.{% endif %}</p>
+    <p class="form-intro">{% if deck.is_protected %}Only readers with the deck password can read notices here. {% if deck.protected_push == 'generic' %}If push is enabled, subscribers receive a generic “New notice” alert.{% elif deck.protected_push == 'message' %}If push is enabled, subscribers receive the short alert text, which can appear on lock screens.{% else %}Phone alerts are off for this deck.{% endif %}{% else %}Anyone can read notices in this deck. If push is enabled, subscribers receive the alert text.{% endif %}</p>
     {% if design_preview|default(false) %}
     <p class="alert-status">For demonstration only. You can’t publish a notice here.</p>
     <div class="composer-preview-fields">

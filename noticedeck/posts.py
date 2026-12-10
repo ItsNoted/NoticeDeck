@@ -73,6 +73,7 @@ def _deck(row) -> dict:
         "latest_post": None,
         "is_protected": row["password_hash"] is not None,
         "rss_enabled": bool(row["rss_enabled"]),
+        "protected_push": row["protected_push"],
     }
 
 
@@ -283,6 +284,13 @@ def get_post(path: Path, post_id: int, *, access: tuple[int, int] | None = None)
 
 
 def create_post(path: Path, title: str, body: str, pinned: bool, deck_slug: str = "general") -> int:
+    post_id, _ = create_post_for_delivery(path, title, body, pinned, deck_slug)
+    return post_id
+
+
+def create_post_for_delivery(
+    path: Path, title: str, body: str, pinned: bool, deck_slug: str
+) -> tuple[int, tuple[int, int] | None]:
     with connection(path) as db:
         db.execute("BEGIN IMMEDIATE")
         deck = _lookup_deck(db, deck_slug)
@@ -295,7 +303,9 @@ def create_post(path: Path, title: str, body: str, pinned: bool, deck_slug: str 
             (title, body, pinned, int(time.time()), deck["id"]),
         )
         assert result.lastrowid is not None
-        return result.lastrowid
+        identity = (deck["id"], deck["push_revision"])
+        eligible = deck["password_hash"] is None or deck["protected_push"] != "off"
+        return result.lastrowid, identity if eligible else None
 
 
 def get_deck_post(path: Path, deck_id: int, post_id: int) -> dict | None:

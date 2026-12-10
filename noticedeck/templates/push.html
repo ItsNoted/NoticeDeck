@@ -16,7 +16,7 @@
     </div>
     {% else %}
     <p class="alert-status">{% if enabled %}Delivery enabled{% elif configured %}Delivery paused{% else %}Not configured{% endif %}</p>
-    <p>Use the board’s HTTPS address to enable browser notifications. Readers choose which public decks can send alerts to their device. Protected decks never send alerts.</p>
+    <p>Use the board’s HTTPS address to enable browser notifications. Readers choose which available decks can send alerts to their device. Protected decks require an unlock and an enabled alert format in Deck Settings.</p>
     {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
     <form method="post" action="/admin/push">
       <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -28,7 +28,7 @@
     </form>
     {% if enabled %}
     <h2>Test this device</h2>
-    <p><a href="/notifications">Subscribe this device</a> to a public deck first. The test is not sent to anyone else.</p>
+    <p><a href="/notifications">Subscribe this device</a> to an available deck first. The test is not sent to anyone else.</p>
     <button class="quiet-button" data-push-test data-csrf="{{ csrf }}" type="button">Send test to this device</button>
     <p data-push-status role="status"></p>
     {% endif %}

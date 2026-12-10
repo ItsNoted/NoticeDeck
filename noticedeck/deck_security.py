@@ -20,37 +20,45 @@ def grant_cookie_name(deck_id: int) -> str:
     return f"noticedeck_deck_{deck_id}"
 
 
+def revoke_push(db, deck_id: int) -> None:
+    db.execute("DELETE FROM push_decks WHERE deck_id=?", (deck_id,))
+    db.execute(
+        "DELETE FROM push_clients WHERE owner_digest NOT IN (SELECT owner_digest FROM push_decks)"
+    )
+
+
 def change_protection(path: Path, deck_id: int, password: str | None) -> bool:
     password_hash = hash_password(password) if password is not None else None
     with connection(path) as db:
         db.execute("BEGIN IMMEDIATE")
         changed = db.execute(
-            "UPDATE decks SET password_hash = ?, password_version = password_version + 1 "
+            "UPDATE decks SET password_hash = ?, password_version = password_version + 1, "
+            "push_revision = push_revision + 1, "
+            "protected_push = CASE WHEN ? IS NULL OR password_hash IS NULL "
+            "THEN 'off' ELSE protected_push END "
             "WHERE id = ? AND archived = 0",
-            (password_hash, deck_id),
+            (password_hash, password_hash, deck_id),
         ).rowcount
-        if password is not None:
-            db.execute("DELETE FROM push_decks WHERE deck_id=?", (deck_id,))
-            db.execute(
-                "DELETE FROM push_clients WHERE owner_digest NOT IN (SELECT owner_digest FROM push_decks)"
-            )
+        if changed:
+            revoke_push(db, deck_id)
         db.execute("DELETE FROM deck_grants WHERE deck_id = ?", (deck_id,))
         db.execute("DELETE FROM deck_unlock_attempts WHERE deck_id = ?", (deck_id,))
     return changed == 1
 
 
 def get_grant(path: Path, deck_id: int, version: int, token: str | None) -> bool:
+    with connection(path) as db:
+        return has_grant(db, deck_id, version, token)
+
+
+def has_grant(db, deck_id: int, version: int, token: str | None) -> bool:
     if not token or len(token) != 43 or not token.isascii():
         return False
-    with connection(path) as db:
-        return (
-            db.execute(
-                "SELECT 1 FROM deck_grants WHERE token_digest = ? AND deck_id = ? "
-                "AND version = ? AND expires_at > ?",
-                (_digest(token), deck_id, version, int(time.time())),
-            ).fetchone()
-            is not None
-        )
+    return db.execute(
+        "SELECT 1 FROM deck_grants WHERE token_digest = ? AND deck_id = ? "
+        "AND version = ? AND expires_at > ?",
+        (_digest(token), deck_id, version, int(time.time())),
+    ).fetchone() is not None
 
 
 def unlock(

@@ -30,6 +30,27 @@
     </form>
     {% endif %}
   </section>
+  {% if card.is_protected %}
+  <section class="deck-setting">
+    <h3>Phone alerts</h3>
+    {% if design_preview|default(false) %}
+    <p>In the installed app, choose whether protected deck alerts are off, generic, or include the short message.</p>
+    {% else %}
+    <p id="push-note-{{ card.slug }}">Readers must unlock this deck before subscribing. Short messages can appear on lock screens. Changing this setting removes current subscribers for this deck.</p>
+    <form method="post" action="/admin/decks/{{ card.slug }}/protected-push">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      {% if configuring_push_deck == card.slug and protected_push_error %}<p class="form-error" role="alert">{{ protected_push_error }}</p>{% endif %}
+      <label for="push-{{ card.slug }}">Protected deck alert format</label>
+      <select id="push-{{ card.slug }}" name="mode" aria-describedby="push-note-{{ card.slug }}">
+        <option value="off"{% if card.protected_push == 'off' %} selected{% endif %}>Off</option>
+        <option value="generic"{% if card.protected_push == 'generic' %} selected{% endif %}>Generic “New notice”</option>
+        <option value="message"{% if card.protected_push == 'message' %} selected{% endif %}>Include the short message</option>
+      </select>
+      <button class="primary-button" type="submit">Save alert setting</button>
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
   <section class="deck-setting" aria-labelledby="flyer-{{ card.slug }}">
     <h3 id="flyer-{{ card.slug }}">Printable flyer</h3>
     <p>Print or share a flyer with a QR code that opens this deck.{% if card.is_protected %} Share the deck password separately.{% endif %}</p>

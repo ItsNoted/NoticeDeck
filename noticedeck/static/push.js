@@ -72,7 +72,7 @@
       list.append(label);
     }
     if (!config.decks.length && !owner) {
-      show("There are no public decks that can send alerts.");
+      show("There are no unlocked decks available for alerts.");
       return;
     }
     list.hidden = false;
@@ -83,7 +83,7 @@
       return;
     }
     button.disabled = true;
-    show("Choose the decks that can send alerts to this device.");
+    show("Choose your alerts. Unlock a protected deck to change its subscription.");
     try {
       await navigator.serviceWorker.register("/sw.js");
       canSave = true;
@@ -99,7 +99,11 @@
     try {
       if (decks.length === 0) {
         const owner = getOwner();
-        if (owner) await api("/push/preferences", { owner, decks });
+        const saved = owner ? await api("/push/preferences", { owner, decks, clear_all: !key }) : null;
+        if (saved?.hasOtherSubscriptions) {
+          show("Saved. Locked deck subscriptions are unchanged.");
+          return;
+        }
         const registration = await navigator.serviceWorker.getRegistration("/");
         const existing = await registration?.pushManager.getSubscription();
         if (existing) await existing.unsubscribe();

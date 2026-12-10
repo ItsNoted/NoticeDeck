@@ -76,7 +76,7 @@ A protected deck’s notices also require its password at their direct links. RS
 The public feed can be read over ordinary HTTP on a trusted LAN. **Web Push requires HTTPS on the address people actually open on their phones.** An HTTP LAN URL is not a suitable push setup, even if it loads the feed. On iPhone, people must also [add the site to their Home Screen and allow notifications](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/).
 
 1. Open the board over HTTPS and sign in as admin. In the **Push** tab, enter a contact email and choose **Set up and enable**. NoticeDeck stores its push keys in your data volume. The contact address goes to the browser’s push provider, not other readers.
-2. Open the header bell on the device you want to test, go to **Phone alerts**, and opt in to a public deck. On iPhone or iPad, do this from the Home Screen app.
+2. Open the header bell on the device you want to test, go to **Phone alerts**, and opt in to a public deck or an unlocked protected deck that allows alerts. On iPhone or iPad, do this from the Home Screen app.
 3. On that same device, open **Admin → Push** and choose **Send test to this device**. Check that the notification appears.
 
 #### Who delivers the alerts?
@@ -85,7 +85,9 @@ NoticeDeck uses [standard Web Push](https://web.dev/articles/push-notifications-
 
 Your server keeps the notices, subscriptions, and push keys. There's no hosted NoticeDeck relay, SMS account, or separate push API key to configure. Your server does need outbound HTTPS access to the browser push services. [Provider acceptance](https://www.rfc-editor.org/rfc/rfc8030.html#section-5) means the service took the message, not that the phone displayed it.
 
-New notices in public decks can send their short alert text to opted-in browsers. The longer details stay on the original notice page, which opens when you tap the alert. Edits don’t send another alert. Protected decks never send push alerts; a browser can pick which public decks to follow or unsubscribe. Delivery is best effort, with no queued retries, and can be paused in **Push**. The board still works without push.
+Public decks can send the short alert text. For protected decks, open **Decks → Settings → Phone alerts** to keep alerts off (the default), send a generic “New notice,” or include the short message. Short messages can appear on a lock screen. Protected alerts never include the deck name or full notice details. Readers must unlock a protected deck before opting in. The alert opens the original notice and still requires a valid unlock. Changing or removing the deck password or changing its alert format clears that deck’s subscriptions; readers can subscribe again if it’s enabled. General delivery can still be paused in **Push**.
+
+Edits don’t send a second alert. Delivery is best effort with no queued retries, and turning off future delivery can’t recall notifications already sent. The board works without push.
 
 ## Site branding
 
