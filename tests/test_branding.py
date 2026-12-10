@@ -1,9 +1,11 @@
 """Team branding is optional, bounded, and served only from the app origin."""
 
 from base64 import b64decode
+from io import BytesIO
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from noticedeck.app import create_app
 from noticedeck.settings import MAX_TEAM_LOGO_BYTES, Settings
@@ -47,6 +49,27 @@ def test_public_branding_uses_only_the_configured_logo(tmp_path):
         assert response.headers["x-content-type-options"] == "nosniff"
         assert "img-src 'self'" in page.headers["content-security-policy"]
         assert client.get("/team-logo/unrelated.png").status_code == 404
+        manifest = client.get("/manifest.webmanifest").json()
+        for size, item in zip((192, 512), manifest["icons"], strict=True):
+            assert item["src"].startswith(f"/pwa-icons/{size}.png?v=1-")
+            result = client.get(item["src"])
+            assert Image.open(BytesIO(result.content)).size == (size, size)
+        assert client.get("/pwa-icons/192.png").content == client.get(
+            manifest["icons"][0]["src"]
+        ).content
+
+
+def test_configured_pwa_icon_handles_extreme_aspect_ratio(tmp_path):
+    logo = tmp_path / "stripe.png"
+    Image.new("RGBA", (1024, 1), (230, 20, 30, 255)).save(logo)
+    settings = Settings(data_dir=tmp_path / "data", team_logo_file=logo)
+    with TestClient(create_app(settings)) as client:
+        manifest = client.get("/manifest.webmanifest").json()
+        result = client.get(manifest["icons"][0]["src"])
+        image = Image.open(BytesIO(result.content))
+        assert image.size == (192, 192)
+        assert image.getpixel((96, 95)) == (230, 20, 30, 255)
+        assert image.getpixel((96, 40))[3] == 0
 
 
 def test_reads_and_validates_branding_environment(monkeypatch, tmp_path):

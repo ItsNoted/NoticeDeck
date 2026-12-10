@@ -4,12 +4,13 @@ from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi import APIRouter, Form, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .. import push
-from ..branding import branding_context
+from ..branding import branding_context, site_logo
+from ..pwa_icons import ICON_SIZES, MANIFEST_ICON_SIZES, icon_url, png_icon
 from .admin import _admin_access, _require_csrf
 from .common import render
 
@@ -180,7 +181,7 @@ async def preferences(request: Request):
 @router.get("/manifest.webmanifest")
 def manifest(request: Request):
     state = request.app.state
-    name, _ = branding_context(state.db_path, state.settings, state.team_logo is not None)
+    name, logo_url = branding_context(state.db_path, state.settings, state.team_logo is not None)
     return JSONResponse(
         {
             "id": "/",
@@ -192,11 +193,31 @@ def manifest(request: Request):
             "background_color": "#151821",
             "theme_color": "#151821",
             "icons": [
-                {"src": f"/static/pwa-{size}.png", "sizes": f"{size}x{size}", "type": "image/png"}
-                for size in (192, 512)
+                {
+                    "src": icon_url(size, logo_url, state.team_logo),
+                    "sizes": f"{size}x{size}",
+                    "type": "image/png",
+                }
+                for size in MANIFEST_ICON_SIZES
             ],
         },
         media_type="application/manifest+json",
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
+@router.get("/pwa-icons/{size}.png")
+def pwa_icon(request: Request, size: int):
+    if size not in ICON_SIZES:
+        raise HTTPException(status_code=404)
+    state = request.app.state
+    logo = site_logo(state.db_path, state.team_logo)
+    # The worker uses a fixed URL so it can't be redirected by push content.
+    # Always refetch it so uploading or removing an icon affects future alerts.
+    return Response(
+        png_icon(size, logo[0] if logo else None),
+        media_type="image/png",
+        headers={"Cache-Control": "no-store"},
     )
 
 

@@ -3,6 +3,7 @@
 from fastapi import Request
 
 from ..branding import branding_context
+from ..pwa_icons import APPLE_ICON_SIZE, icon_url
 from ..security import COOKIE_NAME, SESSION_LIFETIMES, Session, get_session
 
 
@@ -22,6 +23,7 @@ def render(request: Request, name: str, *, status: int = 200, **context):
             "site_name": "NoticeDeck",
             "team_name": team_name,
             "team_logo_url": team_logo_url,
+            "apple_touch_icon_url": icon_url(APPLE_ICON_SIZE, team_logo_url, state.team_logo),
             **context,
         },
         status_code=status,

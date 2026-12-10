@@ -37,6 +37,7 @@ test("push opens the exact same-origin notice", async () => {
   await task;
   assert.equal(shown[0][0], "Football");
   assert.equal(shown[0][1].body, "Practice moved to the gym at 4");
+  assert.equal(shown[0][1].icon, "https://notices.test/pwa-icons/192.png");
   assert.equal(shown[0][1].data.url, "/posts/142");
   callbacks.notificationclick({
     notification: { close: () => {}, data: shown[0][1].data },
@@ -73,4 +74,24 @@ test("worker activates the new display and handles older alerts and the admin te
   await task;
   assert.equal(shown[1][0], "NoticeDeck test");
   assert.equal(shown[1][1].body, "This device can receive NoticeDeck alerts.");
+});
+
+
+test("worker renders branded site icon without trusting notification or deck icon data", async () => {
+  const { callbacks, shown } = worker();
+  let task;
+  callbacks.push({
+    data: { json: () => ({
+      title: "New notice",
+      url: "/posts/21",
+      icon: "https://outside.test/private.png",
+      deck_icon: "/decks/members/private.svg",
+    }) },
+    waitUntil: (promise) => { task = promise; },
+  });
+  await task;
+  assert.equal(shown[0][0], "NoticeDeck");
+  assert.equal(shown[0][1].body, "New notice");
+  assert.equal(shown[0][1].icon, "https://notices.test/pwa-icons/192.png");
+  assert.deepEqual(Object.keys(shown[0][1].data), ["url"]);
 });

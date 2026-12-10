@@ -17,7 +17,8 @@ self.addEventListener("push", (event) => {
   const deck = typeof notice.deck === "string" ? notice.deck.trim() : "";
   event.waitUntil(self.registration.showNotification(isTest ? notice.title : deck || "NoticeDeck", {
     body: isTest ? "This device can receive NoticeDeck alerts." : notice.title,
-    icon: "/static/pwa-192.png",
+    // Site-level branding only. Never use an icon supplied by a notice or deck.
+    icon: new URL("/pwa-icons/192.png", self.location.origin).href,
     data: { url: notice.url },
   }));
 });
