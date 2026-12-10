@@ -1,0 +1,41 @@
+<nav class="demo-mobile-nav" aria-label="Board navigation">
+  {% set notices_url = '/' if not deck or deck.is_default else '/decks/' ~ deck.slug %}
+  <a class="demo-nav-notices" href="{{ notices_url }}#content"{% if feed_page %} aria-current="page"{% endif %}>
+    <svg class="demo-nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/></svg>
+    <span>Notices</span>
+  </a>
+  <button type="button" aria-haspopup="dialog" aria-controls="demo-decks-dialog">
+    <svg class="demo-nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+    <span>Decks</span>
+  </button>
+  <button type="button" aria-haspopup="dialog" aria-controls="demo-alerts-dialog">
+    <svg class="demo-nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Zm-8 12a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Alerts</span>
+  </button>
+</nav>
+<dialog class="demo-nav-sheet" id="demo-decks-dialog" aria-labelledby="demo-decks-title">
+  <section class="demo-nav-sheet-body">
+    <header class="demo-nav-sheet-header">
+      <h2 id="demo-decks-title">Decks</h2>
+      <button class="demo-nav-close" type="button" aria-label="Close decks" autofocus>✕</button>
+    </header>
+    <ul class="demo-nav-deck-list">
+      {% for option in decks %}
+      {% set option_url = '/' if option.is_default else '/decks/' ~ option.slug %}
+      <li><a href="{{ option_url }}"{% if deck and deck.slug == option.slug %} aria-current="location"{% endif %}>
+        <span>{{ option.name }}</span>
+        {% if option.is_protected %}<small>Protected</small>{% endif %}
+      </a></li>
+      {% endfor %}
+    </ul>
+  </section>
+</dialog>
+<dialog class="demo-nav-sheet" id="demo-alerts-dialog" aria-labelledby="demo-nav-alerts-title">
+  <section class="demo-nav-sheet-body">
+    <header class="demo-nav-sheet-header">
+      <h2 id="demo-nav-alerts-title">Phone alerts</h2>
+      <button class="demo-nav-close" type="button" aria-label="Close alerts" autofocus>✕</button>
+    </header>
+    <div class="demo-nav-alert-slot"></div>
+  </section>
+</dialog>
