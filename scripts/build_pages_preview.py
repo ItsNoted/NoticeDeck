@@ -2,6 +2,7 @@
 
 import re
 from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 from html.parser import HTMLParser
 from pathlib import Path
 from shutil import copytree
@@ -710,17 +711,36 @@ def make_fixture(specs=CAMPUS_DECKS, samples=SAMPLES):
     return decks, posts, ages
 
 
+DEMO_FOOTER_CSS = PROJECT / "scripts/demo_footer.css"
+
+
 def preview_environment():
     base = (SOURCE / "templates/base.html").read_text()
     base = base.replace(
         '<meta name="viewport"',
         '<meta name="robots" content="noindex, nofollow">\n  <meta name="viewport"',
     )
-    # This footer addition only exists on the design review site.
+    # Keep the compact footer and its assets exclusive to the demo.
+    footer_version = sha256(DEMO_FOOTER_CSS.read_bytes()).hexdigest()[:16]
+    base = base.replace(
+        "</head>",
+        "{% if not gallery_demo|default(false) %}"
+        f'<link rel="stylesheet" href="/static/demo-footer.css?v={footer_version}">'
+        "{% endif %}</head>",
+        1,
+    )
+    base = base.replace(
+        '<footer class="site-footer">',
+        '<footer class="site-footer{% if not gallery_demo|default(false) %}'
+        ' demo-footer{% endif %}">',
+        1,
+    )
     base, count = re.subn(
         r"{% block footer_actions %}.*?{% endblock %}",
         "{% if not gallery_demo|default(false) %}"
-        '<span><a href="/demo/">Demo boards</a> · Sample notices</span>'
+        '<span class="demo-footer-actions"><a href="/demo/">Demo boards</a>'
+        '<span class="demo-footer-divider"> · </span>'
+        '<span class="demo-footer-sample">Sample notices</span></span>'
         "{% endif %}",
         base,
         count=1,
@@ -1049,6 +1069,7 @@ def main():
     render_example(TOWN_PATH, "town", TOWN_DECKS, TOWN_SAMPLES)
 
     copy_assets()
+    (OUTPUT / "static/demo-footer.css").write_bytes(DEMO_FOOTER_CSS.read_bytes())
     for deck in decks:
         route = "" if deck["is_default"] else f"decks/{deck['slug']}/"
         for file_type, magic in (("pdf", b"%PDF-"), ("png", b"\x89PNG\r\n\x1a\n")):
