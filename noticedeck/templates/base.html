@@ -14,7 +14,7 @@
   {% endif %}
   {% if not design_preview|default(false) %}
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="apple-touch-icon" href="{{ team_logo_url or '/static/pwa-192.png' }}">
+  <link rel="apple-touch-icon" href="{{ apple_touch_icon_url }}">
   {% endif %}
   <script src="/static/theme.js"></script>
   <link rel="stylesheet" href="{{ css_urls['site.css'] }}">

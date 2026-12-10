@@ -251,6 +251,67 @@ def test_feed_only_shows_a_bounded_details_preview(client, tmp_path):
     assert body in client.get("/posts/1").text
 
 
+@pytest.mark.parametrize(("kind", "extension"), [("PNG", "png"), ("JPEG", "jpg"), ("WEBP", "webp")])
+def test_installed_icons_and_push_icon_follow_admin_branding(client, tmp_path, kind, extension):
+    assert claim(client, tmp_path).status_code == 303
+    token = csrf(client.get("/admin/settings"))
+    worker_url = "/pwa-icons/192.png"
+    stock = client.get("/static/pwa-192.png").content
+    assert client.get(worker_url).content == stock
+    original = client.get("/manifest.webmanifest")
+    assert original.headers["cache-control"] == "no-cache"
+    assert [item["src"] for item in original.json()["icons"]] == [
+        "/static/pwa-192.png", "/static/pwa-512.png",
+    ]
+    assert 'rel="apple-touch-icon" href="/static/pwa-192.png"' in client.get("/").text
+
+    def upload(color):
+        picture = BytesIO()
+        Image.new("RGB", (160, 80), color).save(picture, format=kind)
+        result = client.post(
+            "/admin/settings",
+            data={"csrf": token, "site_name": "Sample Board"},
+            files={
+                "site_logo": (f"board.{extension}", picture.getvalue(), f"image/{kind.lower()}")
+            },
+        )
+        assert result.headers["location"] == "/admin/settings?saved=1"
+        return client.get("/manifest.webmanifest").json()["icons"]
+
+    first = upload("red")
+    assert [item["src"].split("?")[0] for item in first] == [
+        "/pwa-icons/192.png", "/pwa-icons/512.png",
+    ]
+    for size, item in zip((192, 512), first, strict=True):
+        assert item["sizes"] == f"{size}x{size}" and item["type"] == "image/png"
+        result = client.get(item["src"])
+        assert result.headers["content-type"] == "image/png"
+        image = Image.open(BytesIO(result.content))
+        assert image.format == "PNG" and image.size == (size, size)
+        assert image.getpixel((0, 0))[3] == 0  # The landscape logo is not cropped or stretched.
+        assert image.getpixel((size // 2, size // 2))[0] > 200
+    page = client.get("/").text
+    apple = re.search(r'rel="apple-touch-icon" href="(/pwa-icons/180\.png\?v=[^"]+)"', page)
+    assert apple and Image.open(BytesIO(client.get(apple[1]).content)).size == (180, 180)
+    first_notification = client.get(worker_url)
+    assert first_notification.headers["cache-control"] == "no-store"
+    assert first_notification.content == client.get(first[0]["src"]).content != stock
+
+    second = upload("blue")
+    assert all(a["src"] != b["src"] for a, b in zip(first, second, strict=True))
+    assert client.get(worker_url).content == client.get(second[0]["src"]).content
+    assert client.get(worker_url).content != first_notification.content
+    assert client.get("/pwa-icons/300.png").status_code == 404
+    removed = client.post(
+        "/admin/settings",
+        data={"csrf": token, "site_name": "Sample Board", "remove_logo": "true"},
+    )
+    assert removed.headers["location"] == "/admin/settings?saved=1"
+    assert client.get(worker_url).content == stock
+    assert client.get("/manifest.webmanifest").json()["icons"] == original.json()["icons"]
+    assert 'rel="apple-touch-icon" href="/static/pwa-192.png"' in client.get("/").text
+
+
 def test_site_settings_update_name_and_icon_without_docker(tmp_path):
     config = Settings(data_dir=tmp_path, team_name="Configured fallback")
     png = BytesIO()

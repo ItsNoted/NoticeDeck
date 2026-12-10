@@ -91,7 +91,7 @@ Edits don’t send a second alert. Delivery is best effort with no queued retrie
 
 ## Site branding
 
-Sign in as admin and open **Site Settings** above the deck grid. Change the site name or upload an icon, then save. The icon appears in the header and browser tab. You can switch back to the default icon from the same page.
+Sign in as admin and open **Site Settings** above the deck grid. Change the site name or upload an icon, then save. The icon appears in the header and browser tab and is supplied for new Home Screen installs and web notifications. NoticeDeck uses the default icon when no custom icon is set. The browser and operating system decide which icon to show in notifications. If an existing Home Screen shortcut still shows the old icon after a change, remove that shortcut and add the site again.
 
 Docker Compose can still supply starting defaults. Changes you save in Site Settings take precedence and persist in the data volume.
 
