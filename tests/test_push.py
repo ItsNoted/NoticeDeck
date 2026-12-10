@@ -11,8 +11,8 @@ from fastapi.testclient import TestClient
 
 from noticedeck import push
 from noticedeck.app import create_app
-from noticedeck.deck_security import change_protection
-from noticedeck.posts import create_deck, create_post, get_deck
+from noticedeck.deck_security import change_protection, grant_cookie_name, unlock
+from noticedeck.posts import create_deck, create_post_for_delivery, get_deck, get_deck_access
 from noticedeck.security import COOKIE_NAME, new_session
 from noticedeck.settings import Settings
 
@@ -236,12 +236,12 @@ def test_queued_job_rechecks_protection_before_sending(board, monkeypatch):
     push.save_preferences(
         path, OWNER, [1], (sub["endpoint"], sub["keys"]["p256dh"], sub["keys"]["auth"])
     )
-    post = create_post(path, "Old title", "Do not send", False)
+    post, delivery = create_post_for_delivery(path, "Old title", "Do not send", False, "general")
     change_protection(path, 1, "Example deck 456")
     monkeypatch.setattr(
         push, "send_message", lambda *args: pytest.fail("protected notice should not send")
     )
-    push.deliver_notice(path, post)
+    push.deliver_notice(path, post, delivery)
 
 
 def test_push_origin_accepts_https_through_proxy_but_not_plain_lan(tmp_path):
@@ -260,3 +260,83 @@ def test_push_origin_accepts_https_through_proxy_but_not_plain_lan(tmp_path):
                 ).status_code
                 == status
             )
+
+
+@pytest.mark.parametrize("mode, alert", [("generic", "New notice"), ("message", "Closed early")])
+def test_protected_mode_with_unlock_and_mocked_transport(board, monkeypatch, mode, alert):
+    reader, path = board
+    slug = create_deck(path, "Members Only")
+    deck, _ = get_deck_access(path, slug)
+    deck_id = deck["id"]
+    password = "Fictional access phrase"
+    push.configure(path, "board@example.org", True)
+    change_protection(path, deck_id, password)
+    app = reader.app
+    seen = []
+    monkeypatch.setattr(
+        push, "send_message",
+        lambda _, _config, data: seen.append(data) or SimpleNamespace(status_code=201),
+    )
+    sub = subscription()
+    with TestClient(app, base_url=ORIGIN, follow_redirects=False) as admin:
+        csrf = publisher(admin, path)
+        route = f"/admin/decks/{slug}/protected-push"
+        assert admin.post(route, data={"mode": mode}).status_code == 403
+        assert "lock screens" in admin.get("/admin").text
+        assert admin.post(route, data={"mode": "unknown", "csrf": csrf}).status_code == 400
+        assert admin.post(route, data={"mode": mode, "csrf": csrf}).status_code == 303
+        assert "Members Only" not in reader.get("/push/config").text
+        assert json_post(
+            reader, "/push/preferences", owner=OWNER, decks=[deck_id], subscription=sub,
+        ).status_code == 400
+        _, version = get_deck_access(path, slug)
+        _, grant = unlock(path, deck_id, version, "fixture", password)
+        reader.cookies.set(grant_cookie_name(deck_id), grant)
+        config = reader.get("/push/config")
+        assert "no-store" in config.headers["cache-control"]
+        assert {"id": deck_id, "name": "Members Only"} in config.json()["decks"]
+        assert json_post(
+            reader, "/push/preferences", owner=OWNER, decks=[deck_id], subscription=sub,
+        ).json() == {"decks": [deck_id]}
+        assert admin.post("/admin/posts", data={
+            "title": "Closed early", "body": "Private detail", "csrf": csrf, "deck_slug": slug,
+        }).status_code == 303
+        assert seen == [{"title": alert, "url": "/posts/1"}]
+        assert reader.get("/posts/1").status_code == 200
+        assert "Private detail" in reader.get("/posts/1").text
+        reader.cookies.delete(grant_cookie_name(deck_id))
+        assert "Private detail" not in reader.get("/posts/1").text
+        assert json_post(
+            reader, "/push/preferences", owner=OWNER, decks=[1], subscription=sub,
+        ).json() == {"decks": [1], "hasOtherSubscriptions": True}
+        assert admin.post(route, data={"mode": "off", "csrf": csrf}).status_code == 303
+        assert json_post(reader, "/push/preferences", owner=OWNER).json() == {"decks": [1]}
+
+
+def test_protected_policy_changes_revoke_and_drop_queued_notice(board, monkeypatch):
+    reader, path = board
+    password = "Synthetic password"
+    deck_id = 1
+    push.configure(path, "board@example.org", True)
+    change_protection(path, deck_id, password)
+    push.set_protected_mode(path, deck_id, "message")
+    sub = subscription()
+    _, version = get_deck_access(path, "general")
+    _, old = unlock(path, deck_id, version, "fixture", password)
+    reader.cookies.set(grant_cookie_name(deck_id), old)
+    assert json_post(
+        reader, "/push/preferences", owner=OWNER, decks=[deck_id], subscription=sub,
+    ).status_code == 200
+    post, original = create_post_for_delivery(path, "Old title", "Body", False, "general")
+    change_protection(path, deck_id, "Replacement password")
+    assert json_post(reader, "/push/preferences", owner=OWNER).json() == {"decks": []}
+    assert json_post(
+        reader, "/push/preferences", owner=OWNER, decks=[deck_id], subscription=sub,
+    ).status_code == 400
+    change_protection(path, deck_id, None)
+    assert json_post(
+        reader, "/push/preferences", owner=OWNER, decks=[deck_id], subscription=sub,
+    ).status_code == 200
+    monkeypatch.setattr(push, "send_message", lambda *args: pytest.fail("stale policy sent"))
+    push.deliver_notice(path, post, original)
+    assert get_deck(path, "general")["protected_push"] == "off"

@@ -11,7 +11,7 @@ from .. import posts as notices
 from ..branding import branding_context, safe_uploaded_logo, save_branding
 from ..deck_security import change_protection
 from ..flyers import deck_public_url, public_base_url, render_flyer
-from ..push import deliver_notice
+from ..push import deliver_notice, set_protected_mode
 from ..security import (
     COOKIE_NAME,
     DEFAULT_PASSWORD,
@@ -501,6 +501,31 @@ def configure_rss(
     return _redirect("/admin")
 
 
+@router.post("/admin/decks/{deck_slug}/protected-push")
+def protected_push(
+    request: Request,
+    deck_slug: str,
+    mode: Annotated[str, Form()] = "",
+    csrf: Annotated[str, Form()] = "",
+):
+    session, redirect = _admin_access(request)
+    if redirect is not None:
+        return redirect
+    _require_csrf(session, csrf)
+    assert session is not None
+    deck = _get_deck(request, deck_slug)
+    try:
+        saved = set_protected_mode(request.app.state.db_path, deck["id"], mode)
+    except ValueError as error:
+        return _admin_grid(
+            request, session.csrf, status=400, configuring_push_deck=deck["slug"],
+            protected_push_error=str(error),
+        )
+    if not saved:
+        raise HTTPException(status_code=409, detail="This deck is no longer password protected.")
+    return _redirect("/admin")
+
+
 @router.post("/admin/decks/{deck_slug}/protection")
 def protection(
     request: Request,
@@ -608,11 +633,13 @@ def publish(
             draft_pinned=should_pin,
         )
     try:
-        post_id = notices.create_post(path, title, body, should_pin, selected_slug)
+        post_id, delivery = notices.create_post_for_delivery(
+            path, title, body, should_pin, selected_slug
+        )
     except notices.DeckNotFound as error:
         raise HTTPException(status_code=404, detail="Deck not found") from error
-    if not deck["is_protected"]:
-        background_tasks.add_task(deliver_notice, path, post_id)
+    if delivery is not None:
+        background_tasks.add_task(deliver_notice, path, post_id, delivery)
     return _redirect(published_admin_url(deck["slug"]) if deck_slug is not None else "/admin")
 
 

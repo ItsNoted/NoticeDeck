@@ -17,6 +17,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from pywebpush import WebPushException, webpush
 
 from .db import connection
+from .deck_security import grant_cookie_name, has_grant, revoke_push
 
 MAX_CLIENTS = 500
 MAX_DECKS = 48
@@ -97,41 +98,95 @@ def configure(path: Path, contact: str, enabled: bool) -> None:
         )
 
 
-def _public_decks(db, ids):
+def set_protected_mode(path: Path, deck_id: int, mode: str) -> bool:
+    if mode not in {"off", "generic", "message"}:
+        raise ValueError("Choose a protected deck alert mode.")
+    with connection(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        current = db.execute(
+            "SELECT protected_push FROM decks WHERE id=? AND archived=0 AND password_hash IS NOT NULL",
+            (deck_id,),
+        ).fetchone()
+        if current is None:
+            return False
+        if current["protected_push"] != mode:
+            db.execute(
+                "UPDATE decks SET protected_push=?, push_revision=push_revision+1 WHERE id=?",
+                (mode, deck_id),
+            )
+            # The user must opt in again when the information shown in an alert changes.
+            revoke_push(db, deck_id)
+        return True
+
+
+def _available_decks(db, cookies):
     return [
-        row["id"]
+        {"id": row["id"], "name": row["name"]}
         for row in db.execute(
-            "SELECT id FROM decks WHERE archived=0 AND password_hash IS NULL ORDER BY id"
+            "SELECT id, name, password_hash IS NOT NULL AS protected, password_version "
+            "FROM decks WHERE archived=0 AND "
+            "(password_hash IS NULL OR protected_push<>'off') ORDER BY id<>1, name_key, id"
         )
-        if row["id"] in ids
+        if not row["protected"] or has_grant(
+            db, row["id"], row["password_version"], cookies.get(grant_cookie_name(row["id"]))
+        )
     ]
 
 
-def get_preferences(path: Path, owner: str) -> list[int]:
+def available_decks(path: Path, cookies):
+    with connection(path) as db:
+        db.execute("BEGIN")
+        return _available_decks(db, cookies)
+
+
+def _stored_decks(db, digest):
+    return {
+        row[0]
+        for row in db.execute("SELECT deck_id FROM push_decks WHERE owner_digest=?", (digest,))
+    }
+
+
+def preferences_state(path: Path, owner: str, cookies):
     digest = owner_digest(owner)
     with connection(path) as db:
-        ids = {
-            row[0]
-            for row in db.execute("SELECT deck_id FROM push_decks WHERE owner_digest=?", (digest,))
-        }
-        return _public_decks(db, ids)
+        db.execute("BEGIN")
+        ids = _stored_decks(db, digest)
+        available = {row["id"] for row in _available_decks(db, cookies)}
+        result = {"decks": sorted(ids & available)}
+        if ids - available:
+            result["hasOtherSubscriptions"] = True
+        return result
 
 
-def save_preferences(path: Path, owner: str, ids: list[int], subscription=None) -> None:
+def save_preferences(
+    path: Path, owner: str, ids: list[int], subscription=None, *, cookies=None, clear_all=False
+) -> None:
     digest = owner_digest(owner)
     if len(ids) > MAX_DECKS or any(type(i) is not int or not 0 < i < 2**63 for i in ids):
-        raise ValueError("Choose valid public decks.")
+        raise ValueError("Choose decks available to this browser.")
     with connection(path) as db:
         db.execute("BEGIN IMMEDIATE")
-        if not ids:
-            db.execute("DELETE FROM push_clients WHERE owner_digest=?", (digest,))
+        available = {row["id"] for row in _available_decks(db, cookies or {})}
+        chosen = set(ids)
+        if chosen - available or (clear_all and chosen):
+            raise ValueError("Choose decks available to this browser.")
+        if not chosen:
+            if clear_all:
+                db.execute("DELETE FROM push_clients WHERE owner_digest=?", (digest,))
+            else:
+                db.executemany(
+                    "DELETE FROM push_decks WHERE owner_digest=? AND deck_id=?",
+                    [(digest, i) for i in available],
+                )
+                if not _stored_decks(db, digest):
+                    db.execute("DELETE FROM push_clients WHERE owner_digest=?", (digest,))
             return
         config = db.execute("SELECT enabled FROM push_settings WHERE id=1").fetchone()
         if not config or not config["enabled"]:
             raise ValueError("Phone alerts aren’t enabled.")
-        chosen = _public_decks(db, set(ids))
-        if len(chosen) != len(set(ids)) or subscription is None:
-            raise ValueError("Choose valid public decks.")
+        retained = _stored_decks(db, digest) - available
+        if len(chosen | retained) > MAX_DECKS or subscription is None:
+            raise ValueError("Choose decks available to this browser.")
         endpoint, public, auth = subscription
         check_endpoint(endpoint)
         check_keys(public, auth)
@@ -154,7 +209,7 @@ def save_preferences(path: Path, owner: str, ids: list[int], subscription=None) 
                 "This browser subscription needs to be reset on this device."
             ) from None
         db.execute("DELETE FROM push_decks WHERE owner_digest=?", (digest,))
-        db.executemany("INSERT INTO push_decks VALUES (?, ?)", [(digest, i) for i in chosen])
+        db.executemany("INSERT INTO push_decks VALUES (?, ?)", [(digest, i) for i in chosen | retained])
 
 
 class NoRedirectSession(requests.Session):
@@ -225,34 +280,37 @@ def send_test(path, owner):
     return _send(path, client, config, {"title": "NoticeDeck test", "url": "/"})
 
 
-def deliver_notice(path: Path, post_id: int) -> None:
-    """Best effort; public short alert text only, never the full notice details."""
+def deliver_notice(path: Path, post_id: int, identity: tuple[int, int]) -> None:
+    """Send only for the deck and privacy policy in effect at publication."""
     with connection(path) as db:
         recipients = [
             row[0]
             for row in db.execute(
-                "SELECT d.owner_digest FROM push_decks d JOIN posts p ON p.deck_id=d.deck_id "
-                "WHERE p.id=? LIMIT ?",
-                (post_id, MAX_CLIENTS),
+                "SELECT owner_digest FROM push_decks WHERE deck_id=? LIMIT ?",
+                (identity[0], MAX_CLIENTS),
             )
         ]
     for digest in recipients:
         with connection(path) as db:
+            db.execute("BEGIN")
             config = db.execute("SELECT * FROM push_settings WHERE id=1 AND enabled=1").fetchone()
             client = db.execute(
-                "SELECT c.*,p.title AS alert_text,d.name AS deck_name "
+                "SELECT c.*,p.title AS alert_text,d.name AS deck_name, "
+                "d.password_hash IS NOT NULL AS protected,d.protected_push "
                 "FROM push_clients c JOIN push_decks s ON c.owner_digest=s.owner_digest "
                 "JOIN posts p ON p.deck_id=s.deck_id JOIN decks d ON d.id=p.deck_id "
-                "WHERE p.id=? AND c.owner_digest=? AND d.archived=0 AND d.password_hash IS NULL",
-                (post_id, digest),
+                "WHERE p.id=? AND c.owner_digest=? AND d.archived=0 AND d.id=? AND d.push_revision=? "
+                "AND (d.password_hash IS NULL OR d.protected_push<>'off')",
+                (post_id, digest, *identity),
             ).fetchone()
         if config is None:
             return
-        if client is not None:
-            # Keep title as the short text for older workers still installed on a reader's device.
-            _send(
-                path,
-                client,
-                config,
-                {"title": client["alert_text"], "deck": client["deck_name"], "url": f"/posts/{post_id}"},
-            )
+        if client is None:
+            continue
+        payload = {"title": client["alert_text"], "url": f"/posts/{post_id}"}
+        if not client["protected"]:
+            payload["deck"] = client["deck_name"]
+        elif client["protected_push"] == "generic":
+            payload["title"] = "New notice"
+        # Never send a protected deck name, password, or full notice details.
+        _send(path, client, config, payload)

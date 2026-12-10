@@ -10,7 +10,6 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .. import push
 from ..branding import branding_context
-from ..posts import list_decks
 from .admin import _admin_access, _require_csrf
 from .common import render
 
@@ -36,6 +35,7 @@ class PreferenceForm(BaseModel):
     owner: str = Field(max_length=43)
     decks: list[int] | None = Field(default=None, max_length=push.MAX_DECKS)
     subscription: Subscription | None = None
+    clear_all: bool = False
 
 
 class TestForm(BaseModel):
@@ -147,13 +147,14 @@ async def admin_push_test(request: Request):
 def push_config(request: Request):
     path = request.app.state.db_path
     config = push.settings(path)
-    return {
-        "enabled": bool(config and config["enabled"]),
-        "key": config["public_key"] if config and config["enabled"] else None,
-        "decks": [
-            {"id": d["id"], "name": d["name"]} for d in list_decks(path) if not d["is_protected"]
-        ],
-    }
+    return JSONResponse(
+        {
+            "enabled": bool(config and config["enabled"]),
+            "key": config["public_key"] if config and config["enabled"] else None,
+            "decks": push.available_decks(path, request.cookies),
+        },
+        headers={"Cache-Control": "private, no-store"},
+    )
 
 
 @router.post("/push/preferences")
@@ -167,9 +168,11 @@ async def preferences(request: Request):
             sub = payload.subscription
             values = (sub.endpoint, sub.keys.p256dh, sub.keys.auth) if sub is not None else None
             await run_in_threadpool(
-                push.save_preferences, path, payload.owner, payload.decks, values
+                push.save_preferences, path, payload.owner, payload.decks, values,
+                cookies=request.cookies, clear_all=payload.clear_all,
             )
-        return {"decks": await run_in_threadpool(push.get_preferences, path, payload.owner)}
+        result = await run_in_threadpool(push.preferences_state, path, payload.owner, request.cookies)
+        return JSONResponse(result, headers={"Cache-Control": "private, no-store"})
     except ValueError as error:
         raise HTTPException(400, str(error)) from None
 
