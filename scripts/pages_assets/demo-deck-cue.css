@@ -1,0 +1,34 @@
+.demo-deck-strip { position: relative; }
+.demo-deck-next {
+  position: absolute;
+  inset-inline-end: -.75rem;
+  inset-block-start: 50%;
+  z-index: 1;
+  display: none;
+  transform: translateY(-50%);
+  align-items: center;
+  justify-content: end;
+  width: 44px;
+  height: 44px;
+  padding: 0 .12rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.demo-deck-next-icon {
+  box-sizing: content-box;
+  width: 14px;
+  height: 14px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: -.26rem 0 .35rem var(--bg);
+}
+.demo-deck-next:hover .demo-deck-next-icon { color: var(--accent); }
+.demo-deck-next:focus-visible { outline-offset: -2px; }
+@media (max-width: 640px) {
+  .demo-deck-next:not([hidden]) { display: flex; }
+}
