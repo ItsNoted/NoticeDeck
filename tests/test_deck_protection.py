@@ -68,6 +68,9 @@ def test_protection_hides_notices_and_disables_rss_even_for_admin(bench):
         assert result.status_code == 404
         assert result.headers["cache-control"] == "no-store"
     assert unlock_form(reader).status_code == 303
+    assert 'class="notice-body notice-excerpt">Protected notice body</p>' in (
+        reader.get("/decks/members").text
+    )
     assert SECRET in reader.get(f"/posts/{post}").text
     assert reader.get("/decks/members/rss.xml").status_code == 404
 
