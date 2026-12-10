@@ -134,6 +134,7 @@ These ideas are planned, not available yet.
 - [ ] **Public deck embeds:** Copy an embed code into an existing website to show selected notices from a public deck. Password-protected decks aren’t embeddable.
 - [ ] **Push insights:** See subscription counts per deck and send attempts, provider acceptances, failures, and expired subscriptions per notice. Count recorded notification taps when the browser can report them. Show totals, not individual activity; provider acceptance does not prove the alert appeared, and taps are not read receipts.
 - [ ] **Reusable notice templates:** Give each template an internal name and optional fill-in fields, then use it to draft a title, short alert, and optional details. Staff choose the deck separately and can edit the draft before sending.
+- [ ] **Preview a push on your own phone:** Send a draft’s actual notification to your own subscribed device before publishing, without notifying the deck’s subscribers.
 
 ## Temporary design preview
 
