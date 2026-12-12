@@ -157,11 +157,11 @@ def test_per_browser_opt_in_and_post_permalink(board, monkeypatch):
     token = publisher(client, path)
     fields = {"title": "Sample title", "body": "Not in notification", "csrf": token}
     assert client.post("/admin/posts", data=fields | {"deck_slug": "general"}).status_code == 303
-    assert seen == [(first["endpoint"], {"title": "Sample title", "deck": "General", "url": "/posts/1"})]
+    assert seen == [(first["endpoint"], {"title": "Sample title", "url": "/posts/1"})]
     assert client.post("/admin/posts", data=fields | {"deck_slug": "team"}).status_code == 303
     assert seen[-1] == (
         "https://fcm.googleapis.com/fcm/send/other",
-        {"title": "Sample title", "deck": "Team", "url": "/posts/2"},
+        {"title": "Sample title", "url": "/posts/2"},
     )
     assert client.post("/admin/posts", data=fields | {"deck_slug": "private"}).status_code == 303
     assert len(seen) == 2
