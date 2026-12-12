@@ -16,8 +16,10 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from pywebpush import WebPushException, webpush
 
+from .branding import branding_context
 from .db import connection
 from .deck_security import grant_cookie_name, has_grant, revoke_push
+from .settings import Settings
 
 MAX_CLIENTS = 500
 MAX_DECKS = 48
@@ -280,7 +282,9 @@ def send_test(path, owner):
     return _send(path, client, config, {"title": "NoticeDeck test", "url": "/"})
 
 
-def deliver_notice(path: Path, post_id: int, identity: tuple[int, int]) -> None:
+def deliver_notice(
+    path: Path, post_id: int, identity: tuple[int, int], settings: Settings | None = None
+) -> None:
     """Send only for the deck and privacy policy in effect at publication."""
     with connection(path) as db:
         recipients = [
@@ -290,6 +294,9 @@ def deliver_notice(path: Path, post_id: int, identity: tuple[int, int]) -> None:
                 (identity[0], MAX_CLIENTS),
             )
         ]
+    if not recipients:
+        return
+    site_name, _ = branding_context(path, settings or Settings(), False)
     for digest in recipients:
         with connection(path) as db:
             db.execute("BEGIN")
@@ -307,7 +314,7 @@ def deliver_notice(path: Path, post_id: int, identity: tuple[int, int]) -> None:
             return
         if client is None:
             continue
-        payload = {"title": client["alert_text"], "url": f"/posts/{post_id}"}
+        payload = {"title": client["alert_text"], "site_name": site_name, "url": f"/posts/{post_id}"}
         if client["protected"] and client["protected_push"] == "generic":
             payload["title"] = "New notice"
         # Never send the deck name, password, or full notice details.

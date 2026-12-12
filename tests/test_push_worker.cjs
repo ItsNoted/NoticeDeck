@@ -26,17 +26,20 @@ function worker() {
   return { callbacks, shown, opened, installs: () => installs };
 }
 
-test("push ignores the legacy deck title and opens the exact same-origin notice", async () => {
+test("push shows the site title and full alert body, without the deck name", async () => {
   const { callbacks, shown, opened } = worker();
   let task;
   const waitUntil = (promise) => { task = promise; };
   callbacks.push({
-    data: { json: () => ({ title: "Practice moved to the gym at 4", deck: "Football", url: "/posts/142" }) },
+    data: { json: () => ({
+      title: "Practice moved to the gym at 4. Meet at the west entrance.",
+      site_name: "Skyraven High School", deck: "Football", url: "/posts/142",
+    }) },
     waitUntil,
   });
   await task;
-  assert.equal(shown[0][0], "Practice moved to the gym at 4");
-  assert.equal(Object.hasOwn(shown[0][1], "body"), false);
+  assert.equal(shown[0][0], "Skyraven High School");
+  assert.equal(shown[0][1].body, "Practice moved to the gym at 4. Meet at the west entrance.");
   assert.equal(shown[0][1].icon, "https://notices.test/pwa-icons/192.png");
   assert.equal(shown[0][1].data.url, "/posts/142");
   callbacks.notificationclick({
@@ -68,8 +71,8 @@ test("worker activates the new display and handles older alerts and the admin te
   assert.equal(installs(), 1);
   callbacks.push({ data: { json: () => ({ title: "Older alert", url: "/posts/12" }) }, waitUntil });
   await task;
-  assert.equal(shown[0][0], "Older alert");
-  assert.equal(Object.hasOwn(shown[0][1], "body"), false);
+  assert.equal(shown[0][0], "NoticeDeck");
+  assert.equal(shown[0][1].body, "Older alert");
   callbacks.push({ data: { json: () => ({ title: "NoticeDeck test", url: "/" }) }, waitUntil });
   await task;
   assert.equal(shown[1][0], "NoticeDeck test");
@@ -90,8 +93,8 @@ test("worker renders branded site icon without trusting notification or deck ico
     waitUntil: (promise) => { task = promise; },
   });
   await task;
-  assert.equal(shown[0][0], "New notice");
-  assert.equal(Object.hasOwn(shown[0][1], "body"), false);
+  assert.equal(shown[0][0], "NoticeDeck");
+  assert.equal(shown[0][1].body, "New notice");
   assert.equal(shown[0][1].icon, "https://notices.test/pwa-icons/192.png");
   assert.deepEqual(Object.keys(shown[0][1].data), ["url"]);
 });
