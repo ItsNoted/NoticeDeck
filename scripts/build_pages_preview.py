@@ -203,9 +203,9 @@ ATHLETICS_SAMPLES = (
     ),
     (
         3,
-        "football",
-        "Friday kickoff moved to 6:30",
-        "Kickoff is a half hour earlier than planned. Gates open at 5:45.",
+        "general",
+        "No school today due to icy roads",
+        "Buses won’t run, and after-school activities are canceled.",
         True,
         650,
     ),
@@ -1184,12 +1184,16 @@ def main():
     )
     football = (OUTPUT / ATHLETICS_PATH / "decks/football/index.html").read_text()
     volleyball = (OUTPUT / ATHLETICS_PATH / "decks/volleyball/index.html").read_text()
-    assert (
-        "Friday kickoff moved to 6:30" in football and "Volleyball practice moves" not in football
-    )
+    school_closure = "No school today due to icy roads"
+    school_details = "Buses won’t run, and after-school activities are canceled."
+    general = (OUTPUT / ATHLETICS_PATH / "index.html").read_text()
+    closure_post = (OUTPUT / ATHLETICS_PATH / "posts/3/index.html").read_text()
+    assert school_closure in general and school_closure in closure_post
+    assert school_details in closure_post
+    assert "Team bus leaves at 4:15 on Thursday" in football and school_closure not in football
     assert (
         "Volleyball practice moves indoors today" in volleyball
-        and "Friday kickoff moved" not in volleyball
+        and school_closure not in volleyball
     )
     for route, brand in (
         ("", "campus"),
@@ -1204,11 +1208,11 @@ def main():
         assert sample.count(brand_icon(brand).lstrip("/")) == 2, (route, brand)
     assert all(
         sum(sample[1] == slug for sample in ATHLETICS_SAMPLES) == count
-        for slug, count in (("general", 5), ("football", 5), ("volleyball", 5), ("theater", 6))
+        for slug, count in (("general", 6), ("football", 4), ("volleyball", 5), ("theater", 6))
     )
     assert all(0 < sample[-1] < 7 * 86400 for sample in ATHLETICS_SAMPLES)
     theater = (OUTPUT / ATHLETICS_PATH / "decks/theater/index.html").read_text()
-    assert "rehearsal moved to the black box" in theater and "kickoff moved" not in theater
+    assert "rehearsal moved to the black box" in theater and school_closure not in theater
     for route, label in (
         ("", "Saturday antenna workshop"),
         ("decks/nets", "check-in net starts at 8"),
