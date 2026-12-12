@@ -314,7 +314,12 @@ def deliver_notice(
             return
         if client is None:
             continue
-        payload = {"title": client["alert_text"], "site_name": site_name, "url": f"/posts/{post_id}"}
+        payload = {"title": client["alert_text"], "url": f"/posts/{post_id}"}
+        if urlsplit(client["endpoint"]).hostname == "web.push.apple.com":
+            # Apple identifies the installed app; do not send a competing site title.
+            payload["native_title"] = True
+        else:
+            payload["site_name"] = site_name
         if client["protected"] and client["protected_push"] == "generic":
             payload["title"] = "New notice"
         # Never send the deck name, password, or full notice details.

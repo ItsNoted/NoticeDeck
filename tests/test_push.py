@@ -344,3 +344,25 @@ def test_protected_policy_changes_revoke_and_drop_queued_notice(board, monkeypat
     monkeypatch.setattr(push, "send_message", lambda *args: pytest.fail("stale policy sent"))
     push.deliver_notice(path, post, original)
     assert get_deck(path, "general")["protected_push"] == "off"
+
+
+def test_apple_subscription_uses_native_title_without_losing_notice(board, monkeypatch):
+    client, path = board
+    push.configure(path, "board@example.org", True)
+    save_branding(path, "Skyraven High School", None)
+    sub = subscription()
+    sub["endpoint"] = "https://web.push.apple.com/example-subscription"
+    assert json_post(
+        client, "/push/preferences", owner=OWNER, decks=[1], subscription=sub
+    ).status_code == 200
+    sent = []
+    monkeypatch.setattr(
+        push, "send_message",
+        lambda _, _config, data: sent.append(data) or SimpleNamespace(status_code=201),
+    )
+    token = publisher(client, path)
+    alert = "Friday Night Football: Skyravens vs. Timberwolves"
+    assert client.post("/admin/posts", data={
+        "title": alert, "body": "Not in the notification", "csrf": token,
+    }).status_code == 303
+    assert sent == [{"title": alert, "native_title": True, "url": "/posts/1"}]
