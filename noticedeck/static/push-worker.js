@@ -15,9 +15,8 @@ self.addEventListener("push", (event) => {
   if (notice.url !== "/" && !/^\/posts\/[1-9][0-9]*$/.test(notice.url)) return;
   const isTest = notice.url === "/";
   const siteName = typeof notice.site_name === "string" ? notice.site_name.trim() : "";
-  // iOS displays the Home Screen app name itself. Only send the notice body there.
-  const appleMobile = /\b(iPhone|iPad|iPod)\b/i.test(self.navigator?.userAgent || "");
-  const title = isTest ? notice.title : (appleMobile ? "" : siteName || "NoticeDeck");
+  // The server identifies Apple subscriptions from their push provider.
+  const title = isTest ? notice.title : (notice.native_title === true ? "" : siteName || "NoticeDeck");
   event.waitUntil(self.registration.showNotification(title, {
     body: isTest ? "This device can receive NoticeDeck alerts." : notice.title,
     // Site-level branding only. Never use an icon supplied by a notice or deck.

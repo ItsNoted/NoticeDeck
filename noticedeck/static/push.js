@@ -50,6 +50,11 @@
     show("Use a supported browser over HTTPS. On iPhone or iPad, add the board to your Home Screen and open it from there.");
     return;
   }
+  // Refresh an already installed worker when an opted-in reader opens the board.
+  // This neither requests notification permission nor creates a subscription.
+  if (getOwner()) {
+    navigator.serviceWorker.getRegistration("/").then((worker) => worker?.update()).catch(() => {});
+  }
   async function load() {
     const config = await api("/push/config");
     key = config.key;

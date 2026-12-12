@@ -101,10 +101,8 @@ test("worker renders branded site icon without trusting notification or deck ico
 });
 
 
-test("iPhone uses the native app name without a duplicate title", async () => {
-  const { callbacks, shown } = worker(
-    "Mozilla/5.0 (iPhone; CPU iPhone OS 26_2 like Mac OS X) AppleWebKit/605.1.15"
-  );
+test("Apple push uses the native app title even with a generic worker UA", async () => {
+  const { callbacks, shown } = worker("Mozilla/5.0 AppleWebKit/605.1.15");
   let task;
   const waitUntil = (promise) => { task = promise; };
   const send = async (data) => {
@@ -112,7 +110,7 @@ test("iPhone uses the native app name without a duplicate title", async () => {
     await task;
   };
   const notice = "Friday Night Football: Skyravens vs. Timberwolves";
-  await send({ title: notice, site_name: "Skyraven High School", url: "/posts/21" });
+  await send({ title: notice, native_title: true, url: "/posts/21" });
   assert.equal(shown[0][0], "");
   assert.equal(shown[0][1].body, notice);
   assert.equal(shown[0][1].data.url, "/posts/21");
@@ -122,7 +120,7 @@ test("iPhone uses the native app name without a duplicate title", async () => {
   assert.equal(shown[1][1].body, "This device can receive NoticeDeck alerts.");
 });
 
-test("desktop Safari keeps the configured title", async () => {
+test("unflagged payloads keep the configured title", async () => {
   const { callbacks, shown } = worker(
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/26.2 Safari/605.1.15"
   );
