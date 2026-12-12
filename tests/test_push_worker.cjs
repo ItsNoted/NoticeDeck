@@ -4,13 +4,14 @@ const { readFileSync } = require("node:fs");
 const path = require("node:path");
 const { runInNewContext } = require("node:vm");
 
-function worker() {
+function worker(userAgent = "") {
   const callbacks = {};
   const shown = [];
   const opened = [];
   let installs = 0;
   const self = {
     location: { origin: "https://notices.test" },
+    navigator: { userAgent },
     skipWaiting: async () => { installs++; },
     addEventListener: (name, cb) => { callbacks[name] = cb; },
     registration: { showNotification: async (...args) => { shown.push(args); } },
@@ -97,4 +98,40 @@ test("worker renders branded site icon without trusting notification or deck ico
   assert.equal(shown[0][1].body, "New notice");
   assert.equal(shown[0][1].icon, "https://notices.test/pwa-icons/192.png");
   assert.deepEqual(Object.keys(shown[0][1].data), ["url"]);
+});
+
+
+test("iPhone uses the native app name without a duplicate title", async () => {
+  const { callbacks, shown } = worker(
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 26_2 like Mac OS X) AppleWebKit/605.1.15"
+  );
+  let task;
+  const waitUntil = (promise) => { task = promise; };
+  const send = async (data) => {
+    callbacks.push({ data: { json: () => data }, waitUntil });
+    await task;
+  };
+  const notice = "Friday Night Football: Skyravens vs. Timberwolves";
+  await send({ title: notice, site_name: "Skyraven High School", url: "/posts/21" });
+  assert.equal(shown[0][0], "");
+  assert.equal(shown[0][1].body, notice);
+  assert.equal(shown[0][1].data.url, "/posts/21");
+
+  await send({ title: "NoticeDeck test", url: "/" });
+  assert.equal(shown[1][0], "NoticeDeck test");
+  assert.equal(shown[1][1].body, "This device can receive NoticeDeck alerts.");
+});
+
+test("desktop Safari keeps the configured title", async () => {
+  const { callbacks, shown } = worker(
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/26.2 Safari/605.1.15"
+  );
+  let task;
+  callbacks.push({
+    data: { json: () => ({ title: "Practice at 4", site_name: "Skyraven High School", url: "/posts/3" }) },
+    waitUntil: (promise) => { task = promise; },
+  });
+  await task;
+  assert.equal(shown[0][0], "Skyraven High School");
+  assert.equal(shown[0][1].body, "Practice at 4");
 });
