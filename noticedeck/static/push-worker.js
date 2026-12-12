@@ -14,9 +14,9 @@ self.addEventListener("push", (event) => {
   if (!notice || typeof notice.title !== "string" || typeof notice.url !== "string") return;
   if (notice.url !== "/" && !/^\/posts\/[1-9][0-9]*$/.test(notice.url)) return;
   const isTest = notice.url === "/";
-  const deck = typeof notice.deck === "string" ? notice.deck.trim() : "";
-  event.waitUntil(self.registration.showNotification(isTest ? notice.title : deck || "NoticeDeck", {
-    body: isTest ? "This device can receive NoticeDeck alerts." : notice.title,
+  // The OS supplies the installed app’s name. Use the title for the notice itself.
+  event.waitUntil(self.registration.showNotification(notice.title, {
+    ...(isTest ? { body: "This device can receive NoticeDeck alerts." } : {}),
     // Site-level branding only. Never use an icon supplied by a notice or deck.
     icon: new URL("/pwa-icons/192.png", self.location.origin).href,
     data: { url: notice.url },

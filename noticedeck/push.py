@@ -295,7 +295,7 @@ def deliver_notice(path: Path, post_id: int, identity: tuple[int, int]) -> None:
             db.execute("BEGIN")
             config = db.execute("SELECT * FROM push_settings WHERE id=1 AND enabled=1").fetchone()
             client = db.execute(
-                "SELECT c.*,p.title AS alert_text,d.name AS deck_name, "
+                "SELECT c.*,p.title AS alert_text, "
                 "d.password_hash IS NOT NULL AS protected,d.protected_push "
                 "FROM push_clients c JOIN push_decks s ON c.owner_digest=s.owner_digest "
                 "JOIN posts p ON p.deck_id=s.deck_id JOIN decks d ON d.id=p.deck_id "
@@ -308,9 +308,7 @@ def deliver_notice(path: Path, post_id: int, identity: tuple[int, int]) -> None:
         if client is None:
             continue
         payload = {"title": client["alert_text"], "url": f"/posts/{post_id}"}
-        if not client["protected"]:
-            payload["deck"] = client["deck_name"]
-        elif client["protected_push"] == "generic":
+        if client["protected"] and client["protected_push"] == "generic":
             payload["title"] = "New notice"
-        # Never send a protected deck name, password, or full notice details.
+        # Never send the deck name, password, or full notice details.
         _send(path, client, config, payload)
