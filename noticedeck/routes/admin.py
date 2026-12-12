@@ -639,7 +639,7 @@ def publish(
     except notices.DeckNotFound as error:
         raise HTTPException(status_code=404, detail="Deck not found") from error
     if delivery is not None:
-        background_tasks.add_task(deliver_notice, path, post_id, delivery)
+        background_tasks.add_task(deliver_notice, path, post_id, delivery, request.app.state.settings)
     return _redirect(published_admin_url(deck["slug"]) if deck_slug is not None else "/admin")
 
 

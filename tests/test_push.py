@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from noticedeck import push
 from noticedeck.app import create_app
+from noticedeck.branding import save_branding
 from noticedeck.deck_security import change_protection, grant_cookie_name, unlock
 from noticedeck.posts import create_deck, create_post_for_delivery, get_deck, get_deck_access
 from noticedeck.security import COOKIE_NAME, new_session
@@ -104,6 +105,7 @@ def test_admin_configuration_and_pwa_resources(board):
 def test_per_browser_opt_in_and_post_permalink(board, monkeypatch):
     client, path = board
     push.configure(path, "board@example.org", True)
+    save_branding(path, "Skyraven High School", None)
     team = get_deck(path, create_deck(path, "Team"))
     private = get_deck(path, create_deck(path, "Private"))
     change_protection(path, private["id"], "Opening hours 123")
@@ -157,11 +159,13 @@ def test_per_browser_opt_in_and_post_permalink(board, monkeypatch):
     token = publisher(client, path)
     fields = {"title": "Sample title", "body": "Not in notification", "csrf": token}
     assert client.post("/admin/posts", data=fields | {"deck_slug": "general"}).status_code == 303
-    assert seen == [(first["endpoint"], {"title": "Sample title", "url": "/posts/1"})]
+    assert seen == [(first["endpoint"], {
+        "title": "Sample title", "site_name": "Skyraven High School", "url": "/posts/1",
+    })]
     assert client.post("/admin/posts", data=fields | {"deck_slug": "team"}).status_code == 303
     assert seen[-1] == (
         "https://fcm.googleapis.com/fcm/send/other",
-        {"title": "Sample title", "url": "/posts/2"},
+        {"title": "Sample title", "site_name": "Skyraven High School", "url": "/posts/2"},
     )
     assert client.post("/admin/posts", data=fields | {"deck_slug": "private"}).status_code == 303
     assert len(seen) == 2
@@ -301,7 +305,7 @@ def test_protected_mode_with_unlock_and_mocked_transport(board, monkeypatch, mod
         assert admin.post("/admin/posts", data={
             "title": "Closed early", "body": "Private detail", "csrf": csrf, "deck_slug": slug,
         }).status_code == 303
-        assert seen == [{"title": alert, "url": "/posts/1"}]
+        assert seen == [{"title": alert, "site_name": "NoticeDeck", "url": "/posts/1"}]
         assert reader.get("/posts/1").status_code == 200
         assert "Private detail" in reader.get("/posts/1").text
         reader.cookies.delete(grant_cookie_name(deck_id))
