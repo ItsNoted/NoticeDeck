@@ -15,8 +15,8 @@ self.addEventListener("push", (event) => {
   if (notice.url !== "/" && !/^\/posts\/[1-9][0-9]*$/.test(notice.url)) return;
   const isTest = notice.url === "/";
   const siteName = typeof notice.site_name === "string" ? notice.site_name.trim() : "";
-  // The server identifies Apple subscriptions from their push provider.
-  const title = isTest ? notice.title : (notice.native_title === true ? "" : siteName || "NoticeDeck");
+  // iOS adds the app name as sender. Use a short non-brand title so it only appears once.
+  const title = isTest ? notice.title : (notice.native_title === true ? "New notice" : siteName || "NoticeDeck");
   event.waitUntil(self.registration.showNotification(title, {
     body: isTest ? "This device can receive NoticeDeck alerts." : notice.title,
     // Site-level branding only. Never use an icon supplied by a notice or deck.
