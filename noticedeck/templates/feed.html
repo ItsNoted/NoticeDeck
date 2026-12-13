@@ -2,12 +2,17 @@
 {% from "_deck_nav.html" import deck_nav %}
 {% from "_post.html" import notice %}
 {% set rss_url = '/decks/' ~ deck.slug ~ '/rss.xml' if deck and not deck.is_default else '/rss.xml' %}
+{% set has_deck_tabs = decks|default([])|length > 1 %}
 {% set rss_label = 'RSS feed for ' ~ deck.name if deck else 'RSS feed' %}
 {% block head_assets %}
   {% if not deck or (not deck.is_protected and deck.rss_enabled|default(true)) %}
   <link rel="alternate" type="application/rss+xml" title="{{ rss_label }}" href="{{ rss_url }}">
   {% endif %}
   <link rel="stylesheet" href="/static/deck-unlock.css">
+  {% if has_deck_tabs %}
+  <link rel="stylesheet" href="{{ css_urls['deck-scroll-cue.css'] }}">
+  <script src="{{ script_urls['deck-scroll-cue.js'] }}" defer></script>
+  {% endif %}
 {% endblock %}
 {% block phone_alerts %}{% include "_phone_alerts.html" %}{% endblock %}
 {% block content %}
@@ -25,8 +30,13 @@
       {% endif %}
     </div>
   </div>
-  {% if decks|default([])|length > 1 %}
-  {{ deck_nav(decks, deck) }}
+  {% if has_deck_tabs %}
+  <div class="deck-scroll-strip">
+    {{ deck_nav(decks, deck, nav_id='deck-feed-tabs') }}
+    <button class="deck-scroll-next" type="button" aria-controls="deck-feed-tabs" aria-label="Show more decks" hidden>
+      <svg class="deck-scroll-next-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path d="m6 3.5 4.5 4.5L6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
   {% endif %}
   {% if posts %}
   <div class="notice-list">
