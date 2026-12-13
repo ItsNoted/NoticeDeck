@@ -83,20 +83,23 @@ def test_rss_rename_and_delete_preserve_item_guid(tmp_path):
         assert _parse(client.get("/rss.xml")).findtext("item/guid") == guid_before
 
 
-def test_rss_returns_newest_fifty_even_with_older_pinned_posts(tmp_path):
+def test_rss_returns_newest_fifty_even_with_an_older_pinned_notice(tmp_path):
     app = create_app(Settings(data_dir=tmp_path))
     with TestClient(app, base_url=ORIGIN) as client:
         path = app.state.db_path
         with connection(path) as db:
             db.executemany(
-                "INSERT INTO posts (title, body, pinned, created_at) VALUES (?, ?, 1, ?)",
-                [(f"Old pinned {i}", "Pinned", 1700000000 + i) for i in range(55)],
+                "INSERT INTO posts (title, body, pinned, created_at) VALUES (?, ?, ?, ?)",
+                [
+                    (f"Old notice {i}", "Older update", int(i == 0), 1700000000 + i)
+                    for i in range(55)
+                ],
             )
         create_post(path, "Brand new", "Current update", False)
         first, *others = _parse(client.get("/rss.xml")).findall("item")
         assert first.findtext("title") == "Brand new"
         assert len(others) == 49
-        assert others[-1].findtext("title") == "Old pinned 6"
+        assert others[-1].findtext("title") == "Old notice 6"
 
 
 def test_renderer_escapes_xml_and_reader_html_and_formats_gmt():

@@ -245,7 +245,7 @@ def test_private_notice_totals_are_uncapped_and_follow_deck_deletion(publisher):
     with connection(path) as db:
         db.executemany(
             "INSERT INTO posts (title, body, pinned, created_at, deck_id) VALUES (?, '', ?, ?, ?)",
-            [(f"Notice {i}", i % 2, 1700000000 + i, deck["id"]) for i in range(61)],
+            [(f"Notice {i}", int(i == 0), 1700000000 + i, deck["id"]) for i in range(61)],
         )
         db.execute("INSERT INTO posts (title, body, created_at) VALUES ('Existing default', '', 1)")
     assert len(list_posts(path, deck["id"])) == 50
