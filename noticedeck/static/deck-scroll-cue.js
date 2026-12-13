@@ -1,27 +1,12 @@
 (() => {
-  const nav = document.querySelector(".deck-nav-strip");
-  if (!nav) return;
+  const wrapper = document.querySelector(".deck-scroll-strip");
+  if (!wrapper) return;
 
+  const nav = wrapper.querySelector(".deck-nav-strip");
+  const next = wrapper.querySelector(".deck-scroll-next");
   const tabs = [...nav.querySelectorAll("a")];
   const mobile = matchMedia("(max-width: 640px)");
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const wrapper = document.createElement("div");
-  const next = document.createElement("button");
-
-  wrapper.className = "demo-deck-strip";
-  nav.id = "demo-deck-tabs";
-  next.className = "demo-deck-next";
-  next.type = "button";
-  next.hidden = true;
-  next.setAttribute("aria-controls", nav.id);
-  next.setAttribute("aria-label", "Show more decks");
-  next.innerHTML = '<svg class="demo-deck-next-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path d="m6 3.5 4.5 4.5L6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
-  // The main app script may already have revealed the selected deck.
-  const selectedPosition = nav.scrollLeft;
-  nav.before(wrapper);
-  wrapper.append(nav, next);
-  nav.scrollLeft = selectedPosition;
 
   function updateCue() {
     const show = mobile.matches && nav.scrollWidth - nav.clientWidth - nav.scrollLeft > 1;
