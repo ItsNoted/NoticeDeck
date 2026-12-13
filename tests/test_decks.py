@@ -151,6 +151,36 @@ def test_rename_updates_slug_preserves_channel_and_reserves_alias(publisher):
     assert get_deck(path, "club-news")["channel"] == original["channel"]
 
 
+@pytest.mark.parametrize("destination_already_pinned", [False, True])
+def test_delete_moves_pinned_notice_without_replacing_destination_pin(
+    publisher, destination_already_pinned
+):
+    client, token, path = publisher
+    assert _create(client, token, "Temporary").status_code == 303
+    assert (
+        _publish(
+            client,
+            token,
+            "general",
+            "Default notice",
+            pinned="true" if destination_already_pinned else "",
+        ).status_code
+        == 303
+    )
+    assert _publish(client, token, "temporary", "Moving pin", pinned="true").status_code == 303
+    assert (
+        client.post(
+            "/admin/decks/temporary/delete", data={"csrf": token, "confirm_delete": "yes"}
+        ).status_code
+        == 303
+    )
+    posts = list_posts(path)
+    assert {post["title"] for post in posts} == {"Moving pin", "Default notice"}
+    assert [post["title"] for post in posts if post["pinned"]] == [
+        "Default notice" if destination_already_pinned else "Moving pin"
+    ]
+
+
 def test_delete_moves_notices_and_retains_all_slug_reservations(publisher):
     client, token, path = publisher
     assert _rename(client, token, "general", "Team Updates").status_code == 303
@@ -215,7 +245,7 @@ def test_private_notice_totals_are_uncapped_and_follow_deck_deletion(publisher):
     with connection(path) as db:
         db.executemany(
             "INSERT INTO posts (title, body, pinned, created_at, deck_id) VALUES (?, '', ?, ?, ?)",
-            [(f"Notice {i}", i % 2, 1700000000 + i, deck["id"]) for i in range(61)],
+            [(f"Notice {i}", int(i == 0), 1700000000 + i, deck["id"]) for i in range(61)],
         )
         db.execute("INSERT INTO posts (title, body, created_at) VALUES ('Existing default', '', 1)")
     assert len(list_posts(path, deck["id"])) == 50
