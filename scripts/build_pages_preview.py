@@ -664,7 +664,21 @@ CAMPUS_DECKS = (
 )
 
 
-def make_fixture(specs=CAMPUS_DECKS, samples=SAMPLES):
+# One sample notice per board links to a related notice on that same board.
+DEMO_NOTICE_LINKS = {
+    "": (1, 3),
+    NEIGHBORHOOD_PATH: (4, 1),
+    ATHLETICS_PATH: (7, 9),
+    VOLUNTEERS_PATH: (1, 2),
+    RADIO_PATH: (2, 1),
+    TOWN_PATH: (2, 5),
+}
+
+
+def make_fixture(specs=CAMPUS_DECKS, samples=SAMPLES, *, board_path=""):
+    linked_id, target_id = DEMO_NOTICE_LINKS[board_path]
+    assert sum(sample[0] == linked_id for sample in samples) == 1
+    assert sum(sample[0] == target_id for sample in samples) == 1
     decks = [
         {
             "id": i,
@@ -696,6 +710,7 @@ def make_fixture(specs=CAMPUS_DECKS, samples=SAMPLES):
             "id": key,
             "title": title,
             "body": body,
+            "link_url": f"/posts/{target_id}" if key == linked_id else "",
             "pinned": pinned,
             "created_at": date,
             "relative_time": f"{seconds // size}{unit} ago",
@@ -1012,7 +1027,9 @@ def main():
         )
 
     def render_example(board_path, brand, specs, samples):
-        example_decks, example_posts, example_ages = make_fixture(specs, samples)
+        example_decks, example_posts, example_ages = make_fixture(
+            specs, samples, board_path=board_path
+        )
         default_deck = example_decks[0]
         example_context = {
             "board_path": board_path,
@@ -1198,6 +1215,13 @@ def main():
         sample = (OUTPUT / route / "index.html").read_text()
         assert f">{DEMO_BRANDS[brand][0]}</span>" in sample, (route, brand)
         assert sample.count(brand_icon(brand).lstrip("/")) == 2, (route, brand)
+        source_id, target_id = DEMO_NOTICE_LINKS[route]
+        source = (OUTPUT / route / f"posts/{source_id}/index.html").read_text()
+        target_suffix = f"{route + '/' if route else ''}posts/{target_id}/"
+        links = re.findall(r'href="([^"]+)" rel="noreferrer">Open link</a>', sample)
+        assert len(links) == 1 and links[0].endswith(target_suffix), (route, links)
+        links = re.findall(r'href="([^"]+)" rel="noreferrer">Open link</a>', source)
+        assert len(links) == 1 and links[0].endswith(target_suffix), (route, links)
     assert all(
         sum(sample[1] == slug for sample in ATHLETICS_SAMPLES) == count
         for slug, count in (("general", 6), ("football", 4), ("volleyball", 5), ("theater", 6))
