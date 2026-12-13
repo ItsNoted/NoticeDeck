@@ -8,12 +8,19 @@ from fastapi.testclient import TestClient
 from noticedeck.app import create_app
 from noticedeck.db import connection
 from noticedeck.deck_security import DECK_WINDOW_LIMIT, unlock
-from noticedeck.posts import create_deck, create_post, get_deck_access, rename_deck
+from noticedeck.posts import (
+    create_deck,
+    create_post,
+    create_post_for_delivery,
+    get_deck_access,
+    rename_deck,
+)
 from noticedeck.security import COOKIE_NAME, new_session
 from noticedeck.settings import Settings
 
 PASSWORD = "Shared password 123"
 SECRET = "Protected notice title"
+PRIVATE_LINK = "https://example.org/private-notice-details"
 ORIGIN = "https://noticedeck.test"
 
 
@@ -26,7 +33,9 @@ def bench(tmp_path):
         admin.cookies.set(COOKIE_NAME, token)
         first = create_deck(db, "Members", "Private description")
         second = create_deck(db, "Staff")
-        post = create_post(db, SECRET, "Protected notice body", True, first)
+        post, _ = create_post_for_delivery(
+            db, SECRET, "Protected notice body", True, first, link_url=PRIVATE_LINK
+        )
         unrelated = create_post(db, "Unrelated", "Public notice body", False, second)
         with TestClient(app, base_url=ORIGIN, follow_redirects=False) as reader:
             yield admin, reader, session.csrf, db, post, unrelated
@@ -60,6 +69,7 @@ def test_protection_hides_notices_and_disables_rss_even_for_admin(bench):
         result = reader.get(url)
         assert "Private description" not in result.text
         assert SECRET not in result.text
+        assert PRIVATE_LINK not in result.text
         assert "Protected notice body" not in result.text
         assert result.headers["cache-control"] == "no-store"
     assert SECRET in admin.get(f"/posts/{post}").text
@@ -71,7 +81,7 @@ def test_protection_hides_notices_and_disables_rss_even_for_admin(bench):
     assert 'class="notice-body notice-excerpt">Protected notice body</p>' in (
         reader.get("/decks/members").text
     )
-    assert SECRET in reader.get(f"/posts/{post}").text
+    assert PRIVATE_LINK in reader.get(f"/posts/{post}").text
     assert reader.get("/decks/members/rss.xml").status_code == 404
 
 

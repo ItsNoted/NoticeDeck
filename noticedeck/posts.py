@@ -7,11 +7,41 @@ import time
 import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from .db import DEFAULT_DECK_ID, connection
 
 MAX_DECK_NAME = 48
 MAX_DECK_DESCRIPTION = 160
+MAX_NOTICE_LINK = 2048
+
+
+def normalize_notice_link(value: str) -> str:
+    """Accept only explicit HTTP(S) URLs for reader-facing links."""
+    value = value.strip()
+    if not value:
+        return ""
+    error = "Enter a full link starting with https:// or http://."
+    if (
+        len(value) > MAX_NOTICE_LINK
+        or "\\" in value
+        or any(char.isspace() or ord(char) < 32 or ord(char) == 127 for char in value)
+    ):
+        raise ValueError(error)
+    try:
+        address = urlsplit(value)
+        valid = (
+            address.scheme in {"http", "https"}
+            and address.hostname
+            and address.username is None
+            and "%" not in address.hostname
+            and address.port != 0
+        )
+    except ValueError as err:
+        raise ValueError(error) from err
+    if not valid:
+        raise ValueError(error)
+    return value
 
 
 class DeckNotFound(ValueError):
@@ -53,6 +83,7 @@ def _post(row, now: int) -> dict:
         "id": row["id"],
         "title": row["title"],
         "body": row["body"],
+        "link_url": row["link_url"],
         "pinned": bool(row["pinned"]),
         "created_at": datetime.fromtimestamp(timestamp, UTC).isoformat().replace("+00:00", "Z"),
         "relative_time": relative_time(timestamp, now),
@@ -289,18 +320,19 @@ def create_post(path: Path, title: str, body: str, pinned: bool, deck_slug: str 
 
 
 def create_post_for_delivery(
-    path: Path, title: str, body: str, pinned: bool, deck_slug: str
+    path: Path, title: str, body: str, pinned: bool, deck_slug: str, *, link_url: str = ""
 ) -> tuple[int, tuple[int, int] | None]:
+    link_url = normalize_notice_link(link_url)
     with connection(path) as db:
         db.execute("BEGIN IMMEDIATE")
         deck = _lookup_deck(db, deck_slug)
         if deck is None:
             raise DeckNotFound()
         result = db.execute(
-            "INSERT INTO posts (id, title, body, pinned, created_at, deck_id) "
+            "INSERT INTO posts (id, title, body, pinned, created_at, deck_id, link_url) "
             "VALUES (MAX(COALESCE((SELECT MAX(id) FROM posts), 0), "
-            "COALESCE((SELECT MAX(id) FROM deleted_post_ids), 0)) + 1, ?, ?, ?, ?, ?)",
-            (title, body, pinned, int(time.time()), deck["id"]),
+            "COALESCE((SELECT MAX(id) FROM deleted_post_ids), 0)) + 1, ?, ?, ?, ?, ?, ?)",
+            (title, body, pinned, int(time.time()), deck["id"], link_url),
         )
         assert result.lastrowid is not None
         identity = (deck["id"], deck["push_revision"])
@@ -320,16 +352,24 @@ def get_deck_post(path: Path, deck_id: int, post_id: int) -> dict | None:
 
 
 def update_deck_post(
-    path: Path, deck_id: int, post_id: int, title: str, body: str, pinned: bool
+    path: Path,
+    deck_id: int,
+    post_id: int,
+    title: str,
+    body: str,
+    pinned: bool,
+    *,
+    link_url: str = "",
 ) -> bool:
     if not 0 < post_id <= 2**63 - 1:
         return False
+    link_url = normalize_notice_link(link_url)
     with connection(path) as db:
         result = db.execute(
-            "UPDATE posts SET title = ?, body = ?, pinned = ? "
+            "UPDATE posts SET title = ?, body = ?, pinned = ?, link_url = ? "
             "WHERE id = ? AND deck_id = ? "
             "AND EXISTS (SELECT 1 FROM decks WHERE id = posts.deck_id AND archived = 0)",
-            (title, body, pinned, post_id, deck_id),
+            (title, body, pinned, link_url, post_id, deck_id),
         )
         return result.rowcount == 1
 

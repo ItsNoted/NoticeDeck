@@ -116,7 +116,9 @@ def test_edit_and_delete_published_notice(publisher):
         assert unavailable.status_code == 404
         assert unavailable.headers["content-type"].startswith("text/html")
         assert unavailable.headers["cache-control"] == "no-store"
-        assert '<h1 id="unavailable-title">This notice is no longer available</h1>' in unavailable.text
+        assert (
+            '<h1 id="unavailable-title">This notice is no longer available</h1>' in unavailable.text
+        )
         assert 'href="/" class="primary-button"' in unavailable.text
         assert "Original alert" not in unavailable.text and "Test body" not in unavailable.text
         assert reader.get("/").status_code == 200
@@ -190,3 +192,51 @@ def test_notices_tab_switches_decks_without_showing_other_notice_history(publish
     assert client.post("/logout", data={"csrf": csrf}).status_code == 303
     assert client.get("/admin/notices/film-club").headers["location"] == "/login"
     assert client.get("/admin/notices").headers["location"] == "/login"
+
+
+def test_publish_edit_and_remove_notice_link(publisher):
+    client, csrf, path = publisher
+    url = "https://example.org/form?team=a&day=6#signup"
+    assert (
+        client.post(
+            "/admin/posts", data={"csrf": csrf, "title": "Sign up", "link_url": url}
+        ).status_code
+        == 303
+    )
+    notice = list_posts(path)[0]
+    post_id = notice["id"]
+    assert notice["link_url"] == url
+    for public in ("/", f"/posts/{post_id}"):
+        assert 'href="https://example.org/form?team=a&amp;day=6#signup"' in client.get(public).text
+    edit = f"/admin/decks/general/posts/{post_id}/edit"
+    assert 'value="https://example.org/form?team=a&amp;day=6#signup"' in client.get(edit).text
+    assert (
+        client.post(
+            edit, data={"csrf": csrf, "title": "Sign up", "link_url": "http://example.org/other"}
+        ).status_code
+        == 303
+    )
+    assert 'href="http://example.org/other"' in client.get(f"/posts/{post_id}").text
+    assert (
+        client.post(edit, data={"csrf": csrf, "title": "Sign up", "link_url": ""}).status_code
+        == 303
+    )
+    assert "Open link" not in client.get(f"/posts/{post_id}").text
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["javascript:alert(1)", "//example.org", "https://", "https://user@example.org", "/relative"],
+)
+def test_reject_invalid_notice_links(publisher, url):
+    client, csrf, path = publisher
+    rejected = client.post("/admin/posts", data={"csrf": csrf, "title": "Alert", "link_url": url})
+    assert rejected.status_code == 400 and "Enter a full link" in rejected.text
+    assert list_posts(path) == []
+    post_id = create_post(path, "Existing", "", False)
+    rejected = client.post(
+        f"/admin/decks/general/posts/{post_id}/edit",
+        data={"csrf": csrf, "title": "Alert", "link_url": url},
+    )
+    assert rejected.status_code == 400
+    assert get_post(path, post_id)["title"] == "Existing"
