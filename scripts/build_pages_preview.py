@@ -189,7 +189,7 @@ ATHLETICS_SAMPLES = (
         "general",
         "Saturday games use the east entrance",
         "The main entrance is closed for maintenance. The east gate opens 30 minutes before play.",
-        True,
+        False,
         90,
     ),
     (
@@ -724,7 +724,15 @@ def make_fixture(specs=CAMPUS_DECKS, samples=SAMPLES, *, board_path=""):
         ages[date] = seconds
         if deck["latest_post"] is None or date > deck["latest_post"]["created_at"]:
             deck["latest_post"] = post
+    for deck in decks:
+        assert sum(post["pinned"] for post in posts if post["deck_id"] == deck["id"]) <= 1
     return decks, posts, ages
+
+
+def feed_order(posts):
+    return sorted(
+        posts, key=lambda post: (post["pinned"], post["created_at"], post["id"]), reverse=True
+    )
 
 
 DEMO_FOOTER_CSS = PROJECT / "scripts/demo_footer.css"
@@ -903,7 +911,7 @@ def main():
             path,
             deck=deck,
             active_deck=deck,
-            posts=[p for p in posts if p["deck_id"] == deck["id"]],
+            posts=feed_order(p for p in posts if p["deck_id"] == deck["id"]),
         )
 
     def copy_assets():
@@ -1046,7 +1054,12 @@ def main():
             route = board_path if deck["is_default"] else f"{board_path}/decks/{deck['slug']}"
             deck_posts = [post for post in example_posts if post["deck_id"] == deck["id"]]
             page = render(
-                "feed", route, deck=deck, active_deck=deck, posts=deck_posts, **example_context
+                "feed",
+                route,
+                deck=deck,
+                active_deck=deck,
+                posts=feed_order(deck_posts),
+                **example_context,
             )
             pages.append(page)
             for post in deck_posts:
@@ -1200,6 +1213,9 @@ def main():
     closure_post = (OUTPUT / ATHLETICS_PATH / "posts/3/index.html").read_text()
     assert school_closure in general and school_closure in closure_post
     assert school_details in closure_post
+    assert school_closure in general.split("</article>", 1)[0]
+    assert general.count("notice-pinned") == 1
+    assert "Saturday games use the east entrance" in general
     assert "Team bus leaves at 4:15 on Thursday" in football and school_closure not in football
     assert (
         "Volleyball practice moves indoors today" in volleyball

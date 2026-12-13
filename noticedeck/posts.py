@@ -283,6 +283,12 @@ def delete_deck(path: Path, deck_slug: str) -> None:
             "DELETE FROM push_clients WHERE owner_digest NOT IN (SELECT owner_digest FROM push_decks)"
         )
         db.execute("DELETE FROM deck_grants WHERE deck_id = ?", (deck["id"],))
+        # Moving notices must not displace the default deck's existing pin.
+        db.execute(
+            "UPDATE posts SET pinned = 0 WHERE deck_id = ? AND pinned = 1 "
+            "AND EXISTS (SELECT 1 FROM posts WHERE deck_id = ? AND pinned = 1)",
+            (deck["id"], DEFAULT_DECK_ID),
+        )
         db.execute(
             "UPDATE posts SET deck_id = ? WHERE deck_id = ?",
             (DEFAULT_DECK_ID, deck["id"]),
@@ -348,6 +354,10 @@ def create_post_for_delivery(
         deck = _lookup_deck(db, deck_slug)
         if deck is None:
             raise DeckNotFound()
+        if pinned:
+            db.execute(
+                "UPDATE posts SET pinned = 0 WHERE deck_id = ? AND pinned = 1", (deck["id"],)
+            )
         result = db.execute(
             "INSERT INTO posts (id, title, body, pinned, created_at, deck_id, link_url, link_label) "
             "VALUES (MAX(COALESCE((SELECT MAX(id) FROM posts), 0), "
@@ -387,6 +397,20 @@ def update_deck_post(
     link_url = normalize_notice_link(link_url)
     link_label = normalize_notice_link_label(link_label, link_url)
     with connection(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        if pinned:
+            if (
+                db.execute(
+                    POST_SELECT + "WHERE p.id = ? AND p.deck_id = ? AND d.archived = 0",
+                    (post_id, deck_id),
+                ).fetchone()
+                is None
+            ):
+                return False
+            db.execute(
+                "UPDATE posts SET pinned = 0 WHERE deck_id = ? AND pinned = 1 AND id <> ?",
+                (deck_id, post_id),
+            )
         result = db.execute(
             "UPDATE posts SET title = ?, body = ?, pinned = ?, link_url = ?, link_label = ? "
             "WHERE id = ? AND deck_id = ? "

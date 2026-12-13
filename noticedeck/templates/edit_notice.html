@@ -28,7 +28,8 @@
       <input id="link_url" name="link_url" type="url" maxlength="2048" placeholder="https://example.com" value="{{ post.link_url|default('') }}">
       <label for="link_label">Link label (optional)</label>
       <input id="link_label" name="link_label" type="text" maxlength="80" placeholder="Open link" value="{{ post.link_label|default('') }}">
-      <label class="check-row" for="pinned"><input id="pinned" type="checkbox" name="pinned" value="true"{% if post.pinned %} checked{% endif %}> Pin this notice</label>
+      <label class="check-row" for="pinned"><input id="pinned" type="checkbox" name="pinned" value="true" aria-describedby="pin-help"{% if post.pinned %} checked{% endif %}> Pin this notice</label>
+      <p class="field-hint" id="pin-help">Only one notice can be pinned per deck. Pinning this replaces the current pin.</p>
       <button class="primary-button" type="submit">Save changes</button>
     </form>
   </section>

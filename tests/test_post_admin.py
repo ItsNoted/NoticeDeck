@@ -1,11 +1,12 @@
 import re
+import sqlite3
 
 import pytest
 from fastapi.testclient import TestClient
 
 from noticedeck.app import create_app
 from noticedeck.db import connection, prepare_database
-from noticedeck.posts import create_post, get_deck, get_post, list_posts
+from noticedeck.posts import create_post, get_deck, get_post, list_posts, update_deck_post
 from noticedeck.settings import Settings
 
 ORIGIN = "https://noticedeck.test"
@@ -62,6 +63,48 @@ def _publish(client, token, slug, title, pinned=""):
             "pinned": pinned,
         },
     )
+
+
+def test_publish_and_edit_replace_only_the_pin_in_the_same_deck(publisher):
+    client, csrf, path = publisher
+    assert client.post("/admin/decks", data={"csrf": csrf, "name": "Club"}).status_code == 303
+    club = create_post(path, "Club pin", "", True, "club")
+    first = create_post(path, "Original pin", "Still readable", True)
+    assert _publish(client, csrf, "general", "Published as pinned", "true").status_code == 303
+    top, older = list_posts(path)
+    assert top["pinned"] and older["id"] == first and not older["pinned"]
+    assert "Still readable" in client.get(f"/posts/{first}").text
+    assert client.get("/").text.count("notice-pinned") == 1
+    assert get_post(path, club)["pinned"]
+
+    edit = f"/admin/decks/general/posts/{first}/edit"
+    assert "Pinning this replaces the current pin." in client.get(edit).text
+    fields = {"csrf": csrf, "title": "Original pin", "body": "Still readable"}
+    assert client.post(edit, data=fields | {"pinned": "true"}).status_code == 303
+    assert [post["id"] for post in list_posts(path) if post["pinned"]] == [first]
+    # An unseen or out-of-deck target cannot remove the current pin.
+    assert not update_deck_post(path, 1, club, "Wrong deck", "", True)
+    assert get_post(path, first)["pinned"] and get_post(path, club)["pinned"]
+    assert client.post(edit, data=fields).status_code == 303
+    assert not any(post["pinned"] for post in list_posts(path))
+
+
+def test_legacy_multiple_pins_keep_the_first_feed_pin_without_deleting_posts(publisher):
+    client, _, path = publisher
+    older = create_post(path, "Older", "Keep this body", False)
+    newer = create_post(path, "Newer", "Keep this too", False)
+    last = create_post(path, "Latest", "", False)
+    with connection(path) as db:
+        db.execute("DROP INDEX posts_one_pin_per_deck")
+        db.execute("UPDATE posts SET pinned = 1, created_at = 10")
+        db.execute("UPDATE posts SET created_at = 9 WHERE id = ?", (last,))
+    for _ in range(2):
+        prepare_database(path.parent)
+        assert [post["id"] for post in list_posts(path) if post["pinned"]] == [newer]
+        assert len(list_posts(path)) == 3
+        assert "Keep this body" in client.get(f"/posts/{older}").text
+    with pytest.raises(sqlite3.IntegrityError), connection(path) as db:
+        db.execute("UPDATE posts SET pinned = 1 WHERE id = ?", (older,))
 
 
 def test_edit_and_delete_published_notice(publisher):

@@ -168,6 +168,18 @@ def migrate_decks(db: sqlite3.Connection) -> None:
     db.execute(
         "CREATE INDEX IF NOT EXISTS posts_deck_latest ON posts (deck_id, created_at DESC, id DESC)"
     )
+    # Keep the first pin readers already saw; only clear the older pin flags.
+    db.execute("""
+        UPDATE posts AS old SET pinned = 0
+        WHERE old.pinned = 1 AND EXISTS (
+            SELECT 1 FROM posts AS kept
+            WHERE kept.deck_id = old.deck_id AND kept.pinned = 1
+              AND (kept.created_at, kept.id) > (old.created_at, old.id)
+        )
+    """)
+    db.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS posts_one_pin_per_deck ON posts (deck_id) WHERE pinned = 1"
+    )
 
 
 def prepare_database(data_dir: Path) -> Path:
