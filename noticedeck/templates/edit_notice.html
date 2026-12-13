@@ -26,6 +26,8 @@
       <textarea id="body" name="body" rows="6" maxlength="4000">{{ post.body }}</textarea>
       <label for="link_url">Link (optional)</label>
       <input id="link_url" name="link_url" type="url" maxlength="2048" placeholder="https://example.com" value="{{ post.link_url|default('') }}">
+      <label for="link_label">Link label (optional)</label>
+      <input id="link_label" name="link_label" type="text" maxlength="80" placeholder="Open link" value="{{ post.link_label|default('') }}">
       <label class="check-row" for="pinned"><input id="pinned" type="checkbox" name="pinned" value="true"{% if post.pinned %} checked{% endif %}> Pin this notice</label>
       <button class="primary-button" type="submit">Save changes</button>
     </form>

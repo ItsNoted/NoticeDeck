@@ -94,6 +94,7 @@ CREATE TABLE IF NOT EXISTS posts (
     title TEXT NOT NULL,
     body TEXT NOT NULL,
     link_url TEXT NOT NULL DEFAULT '',
+    link_label TEXT NOT NULL DEFAULT '',
     pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
     created_at INTEGER NOT NULL,
     deck_id INTEGER NOT NULL DEFAULT 1 REFERENCES decks(id)
@@ -157,6 +158,8 @@ def migrate_decks(db: sqlite3.Connection) -> None:
         db.execute(POST_SCHEMA)
         if cols and "link_url" not in cols:
             db.execute("ALTER TABLE posts ADD COLUMN link_url TEXT NOT NULL DEFAULT ''")
+        if cols and "link_label" not in cols:
+            db.execute("ALTER TABLE posts ADD COLUMN link_label TEXT NOT NULL DEFAULT ''")
     db.execute("CREATE TABLE IF NOT EXISTS deleted_post_ids (id INTEGER PRIMARY KEY)")
     db.execute(
         "CREATE INDEX IF NOT EXISTS posts_deck_feed_order "

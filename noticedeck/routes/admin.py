@@ -611,6 +611,7 @@ def publish(
     title: Annotated[str, Form()] = "",
     body: Annotated[str, Form()] = "",
     link_url: Annotated[str, Form()] = "",
+    link_label: Annotated[str, Form()] = "",
     pinned: Annotated[str, Form()] = "",
     csrf: Annotated[str, Form()] = "",
     deck_slug: Annotated[str | None, Form()] = None,
@@ -633,6 +634,7 @@ def publish(
     else:
         try:
             link_url = notices.normalize_notice_link(link_url)
+            link_label = notices.normalize_notice_link_label(link_label, link_url)
         except ValueError as error:
             error_message = str(error)
     if error_message:
@@ -645,11 +647,12 @@ def publish(
             draft_title=title[:140],
             draft_body=body[:4000],
             draft_link_url=link_url[: notices.MAX_NOTICE_LINK],
+            draft_link_label=link_label,
             draft_pinned=should_pin,
         )
     try:
         post_id, delivery = notices.create_post_for_delivery(
-            path, title, body, should_pin, selected_slug, link_url=link_url
+            path, title, body, should_pin, selected_slug, link_url=link_url, link_label=link_label
         )
     except notices.DeckNotFound as error:
         raise HTTPException(status_code=404, detail="Deck not found") from error

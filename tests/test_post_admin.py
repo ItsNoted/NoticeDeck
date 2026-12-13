@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from noticedeck.app import create_app
+from noticedeck.db import connection, prepare_database
 from noticedeck.posts import create_post, get_deck, get_post, list_posts
 from noticedeck.settings import Settings
 
@@ -208,6 +209,7 @@ def test_publish_edit_and_remove_notice_link(publisher):
     assert notice["link_url"] == url
     for public in ("/", f"/posts/{post_id}"):
         assert 'href="https://example.org/form?team=a&amp;day=6#signup"' in client.get(public).text
+        assert ">Open link</a>" in client.get(public).text
     edit = f"/admin/decks/general/posts/{post_id}/edit"
     assert 'value="https://example.org/form?team=a&amp;day=6#signup"' in client.get(edit).text
     assert (
@@ -222,6 +224,74 @@ def test_publish_edit_and_remove_notice_link(publisher):
         == 303
     )
     assert "Open link" not in client.get(f"/posts/{post_id}").text
+
+
+def test_notice_link_label_can_be_set_edited_and_cleared(publisher):
+    client, csrf, path = publisher
+    url = "https://example.org/practice"
+    fields = {"csrf": csrf, "title": "Friday practice", "link_url": url}
+    compose = client.get("/admin/decks/general").text
+    assert 'name="link_label"' in compose
+    assert (
+        client.post(
+            "/admin/posts", data=fields | {"link_label": "  Practice   schedule  "}
+        ).status_code
+        == 303
+    )
+    notice = list_posts(path)[0]
+    post_id = notice["id"]
+    assert notice["link_label"] == "Practice schedule"
+    public = f"/posts/{post_id}"
+    edit = f"/admin/decks/general/posts/{post_id}/edit"
+    for page in ("/", "/decks/general", public):
+        assert f'<a href="{url}" rel="noreferrer">Practice schedule</a>' in client.get(page).text
+    assert 'value="Practice schedule"' in client.get(edit).text
+    assert client.post(edit, data=fields | {"link_label": "Times & <locations>"}).status_code == 303
+    assert ">Times &amp; &lt;locations&gt;</a>" in client.get(public).text
+    assert "Times & <locations>" not in client.get(public).text
+    assert client.post(edit, data=fields | {"link_label": " "}).status_code == 303
+    assert ">Open link</a>" in client.get(public).text
+    assert (
+        client.post(
+            edit, data=fields | {"link_url": "", "link_label": "Practice schedule"}
+        ).status_code
+        == 303
+    )
+    assert "notice-link" not in client.get(public).text
+    assert get_post(path, post_id)["link_label"] == ""
+
+
+def test_overlong_notice_link_label_preserves_form_and_database(publisher):
+    client, csrf, path = publisher
+    fields = {
+        "csrf": csrf,
+        "title": "Friday practice",
+        "link_url": "https://example.org/practice",
+        "link_label": "x" * 81,
+    }
+    post_id = create_post(path, "Existing notice", "", False)
+    for url in ("/admin/posts", f"/admin/decks/general/posts/{post_id}/edit"):
+        rejected = client.post(url, data=fields)
+        assert rejected.status_code == 400
+        assert "Use 80 characters or fewer for the link label." in rejected.text
+        assert f'value="{fields["link_label"]}"' in rejected.text
+    assert [notice["title"] for notice in list_posts(path)] == ["Existing notice"]
+
+
+def test_upgrade_preserves_links_on_existing_notices(publisher):
+    client, csrf, path = publisher
+    url = "https://example.org/practice"
+    client.post("/admin/posts", data={"csrf": csrf, "title": "Legacy link", "link_url": url})
+    post_id = list_posts(path)[0]["id"]
+    with connection(path) as db:
+        db.execute("ALTER TABLE posts DROP COLUMN link_label")
+    for _ in range(2):
+        assert prepare_database(path.parent) == path
+        assert get_post(path, post_id)["link_label"] == ""
+        assert (
+            f'<a href="{url}" rel="noreferrer">Open link</a>'
+            in client.get(f"/posts/{post_id}").text
+        )
 
 
 @pytest.mark.parametrize(
