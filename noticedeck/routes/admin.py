@@ -518,7 +518,10 @@ def protected_push(
         saved = set_protected_mode(request.app.state.db_path, deck["id"], mode)
     except ValueError as error:
         return _admin_grid(
-            request, session.csrf, status=400, configuring_push_deck=deck["slug"],
+            request,
+            session.csrf,
+            status=400,
+            configuring_push_deck=deck["slug"],
             protected_push_error=str(error),
         )
     if not saved:
@@ -607,6 +610,7 @@ def publish(
     background_tasks: BackgroundTasks,
     title: Annotated[str, Form()] = "",
     body: Annotated[str, Form()] = "",
+    link_url: Annotated[str, Form()] = "",
     pinned: Annotated[str, Form()] = "",
     csrf: Annotated[str, Form()] = "",
     deck_slug: Annotated[str | None, Form()] = None,
@@ -621,25 +625,38 @@ def publish(
     deck = _get_deck(request, selected_slug)
     title, body = title.strip(), body.strip()
     should_pin = pinned.lower() in {"on", "true", "1", "yes"}
+    error_message = ""
     if not (1 <= len(title) <= 140 and len(body) <= 4000):
+        error_message = (
+            "Enter alert text (up to 140 characters). Details can be up to 4,000 characters."
+        )
+    else:
+        try:
+            link_url = notices.normalize_notice_link(link_url)
+        except ValueError as error:
+            error_message = str(error)
+    if error_message:
         return _composer(
             request,
             session.csrf,
             deck,
             status=400,
-            error="Enter alert text (up to 140 characters). Details can be up to 4,000 characters.",
+            error=error_message,
             draft_title=title[:140],
             draft_body=body[:4000],
+            draft_link_url=link_url[: notices.MAX_NOTICE_LINK],
             draft_pinned=should_pin,
         )
     try:
         post_id, delivery = notices.create_post_for_delivery(
-            path, title, body, should_pin, selected_slug
+            path, title, body, should_pin, selected_slug, link_url=link_url
         )
     except notices.DeckNotFound as error:
         raise HTTPException(status_code=404, detail="Deck not found") from error
     if delivery is not None:
-        background_tasks.add_task(deliver_notice, path, post_id, delivery, request.app.state.settings)
+        background_tasks.add_task(
+            deliver_notice, path, post_id, delivery, request.app.state.settings
+        )
     return _redirect(published_admin_url(deck["slug"]) if deck_slug is not None else "/admin")
 
 

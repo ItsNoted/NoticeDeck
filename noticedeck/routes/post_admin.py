@@ -51,6 +51,7 @@ def save_notice(
     post_id: int,
     title: Annotated[str, Form()] = "",
     body: Annotated[str, Form()] = "",
+    link_url: Annotated[str, Form()] = "",
     pinned: Annotated[str, Form()] = "",
     csrf: Annotated[str, Form()] = "",
 ):
@@ -62,15 +63,33 @@ def save_notice(
     deck, post = _get_post(request, deck_slug, post_id)
     title, body = title.strip(), body.strip()
     pin = pinned.lower() in {"on", "true", "1", "yes"}
+    error_message = ""
     if not (1 <= len(title) <= 140 and len(body) <= 4000):
+        error_message = (
+            "Enter alert text (up to 140 characters). Details can be up to 4,000 characters."
+        )
+    else:
+        try:
+            link_url = posts.normalize_notice_link(link_url)
+        except ValueError as error:
+            error_message = str(error)
+    if error_message:
         return _edit_form(
             request,
             session.csrf,
             deck,
-            post | {"title": title[:140], "body": body[:4000], "pinned": pin},
-            "Enter alert text (up to 140 characters). Details can be up to 4,000 characters.",
+            post
+            | {
+                "title": title[:140],
+                "body": body[:4000],
+                "link_url": link_url[: posts.MAX_NOTICE_LINK],
+                "pinned": pin,
+            },
+            error_message,
         )
-    if not posts.update_deck_post(request.app.state.db_path, deck["id"], post_id, title, body, pin):
+    if not posts.update_deck_post(
+        request.app.state.db_path, deck["id"], post_id, title, body, pin, link_url=link_url
+    ):
         raise HTTPException(status_code=404, detail="Notice not found")
     return _redirect(published_admin_url(deck["slug"]))
 

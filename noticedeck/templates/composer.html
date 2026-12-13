@@ -34,6 +34,8 @@
       <label for="body">More details (optional)</label>
       <textarea id="body" name="body" rows="6" aria-describedby="notice-details-help" maxlength="4000">{{ draft_body|default('') }}</textarea>
       <p class="field-hint" id="notice-details-help">A short preview appears in the feed. The full details appear when someone opens the notice.</p>
+      <label for="link_url">Link (optional)</label>
+      <input id="link_url" name="link_url" type="url" maxlength="2048" placeholder="https://example.com" value="{{ draft_link_url|default('') }}">
       <label class="check-row" for="pinned"><input id="pinned" type="checkbox" name="pinned" value="true"{% if draft_pinned %} checked{% endif %}> Pin this notice</label>
       <button class="primary-button" type="submit">Publish notice</button>
     </form>
