@@ -24,7 +24,7 @@
     {% endif %}
   {% endif %}
   {% if post.link_url %}
-  <p class="notice-body"><a href="{{ post.link_url }}" rel="noreferrer">Open link</a></p>
+  <p class="notice-body notice-link"><a href="{{ post.link_url }}" rel="noreferrer">{{ post.link_label|default('') or 'Open link' }}</a></p>
   {% endif %}
 </article>
 {%- endmacro %}

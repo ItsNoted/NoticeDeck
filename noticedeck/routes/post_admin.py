@@ -52,6 +52,7 @@ def save_notice(
     title: Annotated[str, Form()] = "",
     body: Annotated[str, Form()] = "",
     link_url: Annotated[str, Form()] = "",
+    link_label: Annotated[str, Form()] = "",
     pinned: Annotated[str, Form()] = "",
     csrf: Annotated[str, Form()] = "",
 ):
@@ -71,6 +72,7 @@ def save_notice(
     else:
         try:
             link_url = posts.normalize_notice_link(link_url)
+            link_label = posts.normalize_notice_link_label(link_label, link_url)
         except ValueError as error:
             error_message = str(error)
     if error_message:
@@ -83,12 +85,20 @@ def save_notice(
                 "title": title[:140],
                 "body": body[:4000],
                 "link_url": link_url[: posts.MAX_NOTICE_LINK],
+                "link_label": link_label,
                 "pinned": pin,
             },
             error_message,
         )
     if not posts.update_deck_post(
-        request.app.state.db_path, deck["id"], post_id, title, body, pin, link_url=link_url
+        request.app.state.db_path,
+        deck["id"],
+        post_id,
+        title,
+        body,
+        pin,
+        link_url=link_url,
+        link_label=link_label,
     ):
         raise HTTPException(status_code=404, detail="Notice not found")
     return _redirect(published_admin_url(deck["slug"]))
