@@ -6,7 +6,7 @@
 
 NoticeDeck is a notice feed for teams and communities. Share a link or QR code so people can read announcements without joining a chat or creating an account. Only people who publish need to sign in. With PWA push notifications enabled, readers can opt in to phone alerts without installing a native app.
 
-[Explore the demo examples](https://itsnoted.github.io/NoticeDeck/demo/) · [Preview the Decks tab](https://itsnoted.github.io/NoticeDeck/demo/admin/)
+[Explore the demo examples](https://itsnoted.github.io/NoticeDeck/demo/) · [Preview the Decks tab](https://itsnoted.github.io/NoticeDeck/demo/admin/) · [Read the Noted article](https://fossfeed.com/noted/noticedeck)
 
 ## Features
 
