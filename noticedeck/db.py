@@ -160,6 +160,17 @@ def migrate_decks(db: sqlite3.Connection) -> None:
             db.execute("ALTER TABLE posts ADD COLUMN link_url TEXT NOT NULL DEFAULT ''")
         if cols and "link_label" not in cols:
             db.execute("ALTER TABLE posts ADD COLUMN link_label TEXT NOT NULL DEFAULT ''")
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(posts)")}
+    if "scheduled_at" not in columns:
+        db.execute("ALTER TABLE posts ADD COLUMN scheduled_at INTEGER")
+        db.execute(
+            "ALTER TABLE posts ADD COLUMN pin_on_publish INTEGER NOT NULL DEFAULT 0 "
+            "CHECK (pin_on_publish IN (0, 1))"
+        )
+    db.execute(
+        "CREATE INDEX IF NOT EXISTS posts_due ON posts (scheduled_at, id) "
+        "WHERE scheduled_at IS NOT NULL"
+    )
     db.execute("CREATE TABLE IF NOT EXISTS deleted_post_ids (id INTEGER PRIMARY KEY)")
     db.execute(
         "CREATE INDEX IF NOT EXISTS posts_deck_feed_order "

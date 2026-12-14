@@ -1,5 +1,6 @@
 """NoticeDeck ASGI entry point."""
 
+import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -7,6 +8,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from . import scheduled
 from .assets import stylesheet_urls, versioned_urls
 from .branding import site_logo
 from .db import prepare_database
@@ -31,7 +33,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         app.state.db_path = prepare_database(settings.data_dir)
         initialize_admin(app.state.db_path, settings.data_dir)
-        yield
+        stop = asyncio.Event()
+        worker = asyncio.create_task(scheduled.run(app.state.db_path, settings, stop))
+        try:
+            yield
+        finally:
+            stop.set()
+            await worker
 
     application = FastAPI(
         title="NoticeDeck",

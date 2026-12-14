@@ -96,7 +96,12 @@ def _post(row, now: int) -> dict:
         "body": row["body"],
         "link_url": row["link_url"],
         "link_label": row["link_label"],
-        "pinned": bool(row["pinned"]),
+        "pinned": bool(row["pin_on_publish"] if row["scheduled_at"] is not None else row["pinned"]),
+        "scheduled_at": (
+            datetime.fromtimestamp(row["scheduled_at"], UTC).isoformat().replace("+00:00", "Z")
+            if row["scheduled_at"] is not None
+            else None
+        ),
         "created_at": datetime.fromtimestamp(timestamp, UTC).isoformat().replace("+00:00", "Z"),
         "relative_time": relative_time(timestamp, now),
         "deck_id": row["deck_id"],
@@ -151,14 +156,14 @@ def list_decks(path: Path, *, include_latest: bool = False) -> list[dict]:
                 row["deck_id"]: _post(row, now)
                 for row in db.execute(
                     POST_SELECT + "WHERE d.archived = 0 AND p.id = ("
-                    "SELECT q.id FROM posts AS q WHERE q.deck_id = d.id "
+                    "SELECT q.id FROM posts AS q WHERE q.deck_id = d.id AND q.scheduled_at IS NULL "
                     "ORDER BY q.created_at DESC, q.id DESC LIMIT 1)"
                 )
             }
             counts = {
                 row["deck_id"]: row["notice_count"]
                 for row in db.execute(
-                    "SELECT deck_id, count(*) AS notice_count FROM posts GROUP BY deck_id"
+                    "SELECT deck_id, count(*) AS notice_count FROM posts WHERE scheduled_at IS NULL GROUP BY deck_id"
                 )
             }
             for deck in decks:
@@ -198,7 +203,8 @@ def get_rss_feed(path: Path, slug: str) -> tuple[dict, list[dict]] | None:
         if deck is None or not deck["rss_enabled"] or deck["password_hash"] is not None:
             return None
         rows = db.execute(
-            POST_SELECT + "WHERE d.id = ? ORDER BY p.created_at DESC, p.id DESC LIMIT 50",
+            POST_SELECT + "WHERE d.id = ? AND p.scheduled_at IS NULL "
+            "ORDER BY p.created_at DESC, p.id DESC LIMIT 50",
             (deck["id"],),
         ).fetchall()
     now = int(time.time())
@@ -211,7 +217,7 @@ def get_post_deck(path: Path, post_id: int) -> tuple[dict, int] | None:
     with connection(path) as db:
         row = db.execute(
             "SELECT d.* FROM posts p JOIN decks d ON p.deck_id = d.id "
-            "WHERE p.id = ? AND d.archived = 0",
+            "WHERE p.id = ? AND d.archived = 0 AND p.scheduled_at IS NULL",
             (post_id,),
         ).fetchone()
     return (_deck(row), row["password_version"]) if row is not None else None
@@ -278,6 +284,11 @@ def delete_deck(path: Path, deck_slug: str) -> None:
             raise ProtectedDeck(
                 "Make this deck public before moving its notices to the default deck."
             )
+        if db.execute(
+            "SELECT 1 FROM posts WHERE deck_id = ? AND scheduled_at IS NOT NULL LIMIT 1",
+            (deck["id"],),
+        ).fetchone():
+            raise ProtectedDeck("Cancel this deck’s scheduled notices before deleting it.")
         db.execute("DELETE FROM push_decks WHERE deck_id = ?", (deck["id"],))
         db.execute(
             "DELETE FROM push_clients WHERE owner_digest NOT IN (SELECT owner_digest FROM push_decks)"
@@ -312,8 +323,8 @@ def list_posts(
     params = (deck_id, version) if version is not None else (deck_id,)
     with connection(path) as db:
         rows = db.execute(
-            POST_SELECT
-            + f"WHERE d.id = ? AND d.archived = 0{protection_check} ORDER BY {order} LIMIT 50",
+            POST_SELECT + "WHERE d.id = ? AND d.archived = 0 AND p.scheduled_at IS NULL"
+            f"{protection_check} ORDER BY {order} LIMIT 50",
             params,
         ).fetchall()
     now = int(time.time())
@@ -326,7 +337,9 @@ def get_post(path: Path, post_id: int, *, access: tuple[int, int] | None = None)
     protection_check = " AND d.id = ? AND d.password_version = ?" if access else ""
     with connection(path) as db:
         row = db.execute(
-            POST_SELECT + "WHERE p.id = ? AND d.archived = 0" + protection_check,
+            POST_SELECT
+            + "WHERE p.id = ? AND d.archived = 0 AND p.scheduled_at IS NULL"
+            + protection_check,
             (post_id, *access) if access else (post_id,),
         ).fetchone()
     return _post(row, int(time.time())) if row else None
@@ -346,6 +359,7 @@ def create_post_for_delivery(
     *,
     link_url: str = "",
     link_label: str = "",
+    scheduled_at: int | None = None,
 ) -> tuple[int, tuple[int, int] | None]:
     link_url = normalize_notice_link(link_url)
     link_label = normalize_notice_link_label(link_label, link_url)
@@ -354,20 +368,31 @@ def create_post_for_delivery(
         deck = _lookup_deck(db, deck_slug)
         if deck is None:
             raise DeckNotFound()
-        if pinned:
+        if pinned and scheduled_at is None:
             db.execute(
                 "UPDATE posts SET pinned = 0 WHERE deck_id = ? AND pinned = 1", (deck["id"],)
             )
         result = db.execute(
-            "INSERT INTO posts (id, title, body, pinned, created_at, deck_id, link_url, link_label) "
+            "INSERT INTO posts (id, title, body, pinned, created_at, deck_id, "
+            "link_url, link_label, scheduled_at, pin_on_publish) "
             "VALUES (MAX(COALESCE((SELECT MAX(id) FROM posts), 0), "
-            "COALESCE((SELECT MAX(id) FROM deleted_post_ids), 0)) + 1, ?, ?, ?, ?, ?, ?, ?)",
-            (title, body, pinned, int(time.time()), deck["id"], link_url, link_label),
+            "COALESCE((SELECT MAX(id) FROM deleted_post_ids), 0)) + 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                title,
+                body,
+                pinned and scheduled_at is None,
+                int(time.time()),
+                deck["id"],
+                link_url,
+                link_label,
+                scheduled_at,
+                pinned and scheduled_at is not None,
+            ),
         )
         assert result.lastrowid is not None
         identity = (deck["id"], deck["push_revision"])
         eligible = deck["password_hash"] is None or deck["protected_push"] != "off"
-        return result.lastrowid, identity if eligible else None
+        return result.lastrowid, identity if eligible and scheduled_at is None else None
 
 
 def get_deck_post(path: Path, deck_id: int, post_id: int) -> dict | None:
@@ -391,6 +416,7 @@ def update_deck_post(
     *,
     link_url: str = "",
     link_label: str = "",
+    scheduled_at: int | None = None,
 ) -> bool:
     if not 0 < post_id <= 2**63 - 1:
         return False
@@ -398,10 +424,22 @@ def update_deck_post(
     link_label = normalize_notice_link_label(link_label, link_url)
     with connection(path) as db:
         db.execute("BEGIN IMMEDIATE")
+        if scheduled_at is not None:
+            return (
+                db.execute(
+                    "UPDATE posts SET title = ?, body = ?, link_url = ?, link_label = ?, "
+                    "scheduled_at = ?, pin_on_publish = ? "
+                    "WHERE id = ? AND deck_id = ? AND scheduled_at IS NOT NULL "
+                    "AND EXISTS (SELECT 1 FROM decks WHERE id = posts.deck_id AND archived = 0)",
+                    (title, body, link_url, link_label, scheduled_at, pinned, post_id, deck_id),
+                ).rowcount
+                == 1
+            )
         if pinned:
             if (
                 db.execute(
-                    POST_SELECT + "WHERE p.id = ? AND p.deck_id = ? AND d.archived = 0",
+                    POST_SELECT + "WHERE p.id = ? AND p.deck_id = ? AND d.archived = 0 "
+                    "AND p.scheduled_at IS NULL",
                     (post_id, deck_id),
                 ).fetchone()
                 is None
@@ -413,7 +451,7 @@ def update_deck_post(
             )
         result = db.execute(
             "UPDATE posts SET title = ?, body = ?, pinned = ?, link_url = ?, link_label = ? "
-            "WHERE id = ? AND deck_id = ? "
+            "WHERE id = ? AND deck_id = ? AND scheduled_at IS NULL "
             "AND EXISTS (SELECT 1 FROM decks WHERE id = posts.deck_id AND archived = 0)",
             (title, body, pinned, link_url, link_label, post_id, deck_id),
         )
@@ -440,9 +478,20 @@ def list_admin_posts(path: Path, deck_id: int, page: int) -> tuple[list[dict], b
     page_size = 50
     with connection(path) as db:
         rows = db.execute(
-            POST_SELECT + "WHERE p.deck_id = ? AND d.archived = 0 "
+            POST_SELECT + "WHERE p.deck_id = ? AND d.archived = 0 AND p.scheduled_at IS NULL "
             "ORDER BY p.created_at DESC, p.id DESC LIMIT ? OFFSET ?",
             (deck_id, page_size + 1, (page - 1) * page_size),
         ).fetchall()
     now = int(time.time())
     return [_post(row, now) for row in rows[:page_size]], len(rows) > page_size
+
+
+def list_scheduled_posts(path: Path, deck_id: int) -> list[dict]:
+    with connection(path) as db:
+        rows = db.execute(
+            POST_SELECT + "WHERE p.deck_id = ? AND d.archived = 0 "
+            "AND p.scheduled_at IS NOT NULL ORDER BY p.scheduled_at, p.id",
+            (deck_id,),
+        ).fetchall()
+    now = int(time.time())
+    return [_post(row, now) for row in rows]

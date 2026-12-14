@@ -12,6 +12,7 @@ from ..branding import branding_context, safe_uploaded_logo, save_branding
 from ..deck_security import change_protection
 from ..flyers import deck_public_url, public_base_url, render_flyer
 from ..push import deliver_notice, set_protected_mode
+from ..scheduled import parse_schedule
 from ..security import (
     COOKIE_NAME,
     DEFAULT_PASSWORD,
@@ -362,6 +363,7 @@ def admin_deck_notices(
         "admin_notices.html",
         selected_deck=selected,
         published_posts=published,
+        scheduled_posts=notices.list_scheduled_posts(request.app.state.db_path, selected["id"]),
         post_page=page,
         post_has_more=has_more,
         csrf=session.csrf,
@@ -613,6 +615,8 @@ def publish(
     link_url: Annotated[str, Form()] = "",
     link_label: Annotated[str, Form()] = "",
     pinned: Annotated[str, Form()] = "",
+    schedule_local: Annotated[str, Form()] = "",
+    schedule_utc: Annotated[str, Form()] = "",
     csrf: Annotated[str, Form()] = "",
     deck_slug: Annotated[str | None, Form()] = None,
 ):
@@ -627,6 +631,7 @@ def publish(
     title, body = title.strip(), body.strip()
     should_pin = pinned.lower() in {"on", "true", "1", "yes"}
     error_message = ""
+    scheduled_at = None
     if not (1 <= len(title) <= 140 and len(body) <= 4000):
         error_message = (
             "Enter alert text (up to 140 characters). Details can be up to 4,000 characters."
@@ -635,6 +640,7 @@ def publish(
         try:
             link_url = notices.normalize_notice_link(link_url)
             link_label = notices.normalize_notice_link_label(link_label, link_url)
+            scheduled_at = parse_schedule(schedule_local, schedule_utc)
         except ValueError as error:
             error_message = str(error)
     if error_message:
@@ -649,10 +655,18 @@ def publish(
             draft_link_url=link_url[: notices.MAX_NOTICE_LINK],
             draft_link_label=link_label,
             draft_pinned=should_pin,
+            draft_schedule=schedule_local[:16],
         )
     try:
         post_id, delivery = notices.create_post_for_delivery(
-            path, title, body, should_pin, selected_slug, link_url=link_url, link_label=link_label
+            path,
+            title,
+            body,
+            should_pin,
+            selected_slug,
+            link_url=link_url,
+            link_label=link_label,
+            scheduled_at=scheduled_at,
         )
     except notices.DeckNotFound as error:
         raise HTTPException(status_code=404, detail="Deck not found") from error
@@ -660,6 +674,8 @@ def publish(
         background_tasks.add_task(
             deliver_notice, path, post_id, delivery, request.app.state.settings
         )
+    if scheduled_at is not None:
+        return _redirect(published_admin_url(deck["slug"]) + "#scheduled")
     return _redirect(published_admin_url(deck["slug"]) if deck_slug is not None else "/admin")
 
 

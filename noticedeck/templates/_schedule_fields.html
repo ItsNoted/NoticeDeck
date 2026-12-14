@@ -1,0 +1,10 @@
+<label for="schedule-local">Publish at{% if not schedule_required %} (optional){% endif %}</label>
+<input id="schedule-local" name="schedule_local" type="datetime-local"
+       aria-describedby="schedule-help" value="{{ schedule_draft|default('') }}"
+       data-scheduled-utc="{{ schedule_saved|default('') }}"{% if schedule_required %} required{% endif %}>
+<input type="hidden" name="schedule_utc" id="schedule-utc" value="">
+<p class="field-hint" id="schedule-help">
+  {% if not schedule_required %}Leave blank to publish now. {% endif %}
+  The time uses your browser’s time zone <span id="schedule-zone"></span>.
+  Phone alerts follow this deck’s alert settings at publication.
+</p>

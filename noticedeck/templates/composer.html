@@ -1,5 +1,6 @@
 {% extends "admin_base.html" %}
 {% set active_admin_tab = "notices" %}
+{% block admin_assets %}{% if not design_preview|default(false) %}<script src="{{ script_urls['scheduled-notices.js'] }}" defer></script>{% endif %}{% endblock %}
 {% block title %}New notice · {{ deck.name }} · NoticeDeck{% endblock %}
 {% block header_actions %}
   {% if not design_preview|default(false) %}
@@ -40,7 +41,9 @@
       <input id="link_label" name="link_label" type="text" maxlength="80" placeholder="Open link" value="{{ draft_link_label|default('') }}">
       <label class="check-row" for="pinned"><input id="pinned" type="checkbox" name="pinned" value="true" aria-describedby="pin-help"{% if draft_pinned %} checked{% endif %}> Pin this notice</label>
       <p class="field-hint" id="pin-help">Only one notice can be pinned per deck. Pinning this replaces the current pin.</p>
-      <button class="primary-button" type="submit">Publish notice</button>
+      {% set schedule_draft = draft_schedule|default('') %}
+      {% include "_schedule_fields.html" %}
+      <button class="primary-button" type="submit" data-schedule-submit>Publish notice</button>
     </form>
     {% endif %}
   </section>

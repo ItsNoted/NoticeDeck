@@ -1,13 +1,14 @@
 {% extends "admin_base.html" %}
 {% set active_admin_tab = "notices" %}
+{% block admin_assets %}{% if not design_preview|default(false) %}<script src="{{ script_urls['scheduled-notices.js'] }}" defer></script>{% endif %}{% endblock %}
 {% block title %}Edit notice · {{ deck.name }} · NoticeDeck{% endblock %}
 {% set admin_compact = true %}
 {% block admin_content %}
-  <a class="back-link" href="{{ published_url }}">← Published in {{ deck.name }}</a>
+  <a class="back-link" href="{{ published_url }}">← Notices in {{ deck.name }}</a>
   <section class="form-panel">
-    <h1>Edit notice</h1>
+    <h1>{{ "Edit scheduled notice" if post.scheduled_at else "Edit notice" }}</h1>
     <div class="posting-target"><span>Posted in</span> <strong>{{ deck.name }}</strong></div>
-    <p class="form-intro">Edits keep the same <a href="/posts/{{ post.id }}">notice link</a> and don’t send another notification.</p>
+    {% if post.scheduled_at %}<p class="form-intro">This notice is hidden until it publishes. Delete it below to cancel the schedule.</p>{% else %}<p class="form-intro">Edits keep the same <a href="/posts/{{ post.id }}">notice link</a> and don’t send another notification.</p>{% endif %}
     {% if design_preview|default(false) %}
     <p class="alert-status">For demonstration only. Sample notices can't be edited or deleted here.</p>
     <div class="composer-preview-fields">
@@ -30,6 +31,12 @@
       <input id="link_label" name="link_label" type="text" maxlength="80" placeholder="Open link" value="{{ post.link_label|default('') }}">
       <label class="check-row" for="pinned"><input id="pinned" type="checkbox" name="pinned" aria-describedby="pin-help" value="true"{% if post.pinned %} checked{% endif %}> Pin this notice</label>
       <p class="field-hint" id="pin-help">Only one notice can be pinned per deck. Pinning this replaces the current pin.</p>
+      {% if post.scheduled_at %}
+      {% set schedule_draft = post.draft_schedule|default('') %}
+      {% set schedule_required = true %}
+      {% set schedule_saved = post.scheduled_at %}
+      {% include "_schedule_fields.html" %}
+      {% endif %}
       <button class="primary-button" type="submit">Save changes</button>
     </form>
   </section>

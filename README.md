@@ -81,6 +81,11 @@ The public feed can be read over ordinary HTTP on a trusted LAN. **Web Push requ
 
 #### Who delivers the alerts?
 
+To schedule a notice, set **Publish at** on the new notice form. The time uses your
+browser’s time zone. Edit or cancel a pending notice from the deck’s **Notices** page.
+If the server is offline at the scheduled time, it publishes soon after restart.
+Push is best effort and uses the deck’s alert policy at publication.
+
 NoticeDeck uses [standard Web Push](https://web.dev/articles/push-notifications-how-push-works), not text messages. When someone opts in, their browser gives your NoticeDeck server a subscription for that device. When you publish an alert, your server sends the encrypted short message to the push service selected by that browser. On iPhone and iPad, that's [Apple Push Notification service](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/). The device can show the alert even when the board isn't open.
 
 Your server keeps the notices, subscriptions, and push keys. There's no hosted NoticeDeck relay, SMS account, or separate push API key to configure. Your server does need outbound HTTPS access to the browser push services. [Provider acceptance](https://www.rfc-editor.org/rfc/rfc8030.html#section-5) means the service took the message, not that the phone displayed it.
@@ -143,7 +148,7 @@ These ideas are planned, not available yet.
 ### Backend & admin
 
 - [ ] **Notice corrections:** Optionally send a follow-up alert after editing a notice. Both alerts open the same, corrected notice.
-- [ ] **Scheduled notices:** Pick a date and time for a notice to appear and send its alert.
+- [x] **Scheduled notices:** Pick a date and time for a notice to appear and send its alert.
 - [ ] **Deck-level publishing access:** Let people publish to their assigned decks without giving them full admin access.
 - [ ] **Custom flyer builder:** Add a title, description, and optional details to a printable flyer. Save your logo and colors for reuse, while keeping the deck’s QR code front and center.
 - [ ] **Notice expiration:** Set a time for a notice to leave the active feed and stop trying to deliver its alert.
