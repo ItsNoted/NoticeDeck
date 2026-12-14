@@ -166,3 +166,96 @@ def test_protected_policy_is_evaluated_when_due(board, monkeypatch):
     assert scheduled.publish_next(path, Settings(), now=due)
     assert not calls
     assert posts.get_post(path, notice)["title"] == "Keep private"
+
+
+def test_immediate_notice_can_skip_push_without_changing_the_default(board, monkeypatch):
+    client, path = board
+    push.configure(path, "test@example.org", True)
+    assert subscribe(client).status_code == 200
+    sent = []
+    monkeypatch.setattr(
+        push,
+        "send_message",
+        lambda _, _config, data: sent.append(data) or SimpleNamespace(status_code=201),
+    )
+    csrf = publisher(client, path)
+    form = {"csrf": csrf, "deck_slug": "general"}
+    page = client.get("/admin/decks/general").text
+    assert 'name="delivery_mode" value="push" checked' in page
+    assert (
+        client.post("/admin/posts", data=form | {"title": "", "delivery_mode": "deck"}).status_code
+        == 400
+    )
+    assert (
+        'name="delivery_mode" value="deck" checked'
+        in client.post("/admin/posts", data=form | {"title": "", "delivery_mode": "deck"}).text
+    )
+    assert (
+        client.post(
+            "/admin/posts", data=form | {"title": "Invalid preference", "delivery_mode": "unknown"}
+        ).status_code
+        == 400
+    )
+    assert (
+        client.post(
+            "/admin/posts", data=form | {"title": "On the deck only", "delivery_mode": "deck"}
+        ).status_code
+        == 303
+    )
+    assert "On the deck only" in client.get("/").text
+    assert not sent
+    draft = posts.list_posts(path)[0]
+    # A stale or unintended delivery call must still honor the persisted choice.
+    push.deliver_notice(path, draft["id"], (1, 0))
+    assert not sent
+    assert client.post("/admin/posts", data=form | {"title": "Default alert"}).status_code == 303
+    assert [x["title"] for x in sent] == ["Default alert"]
+
+
+def test_scheduled_deck_only_preference_survives_restart_and_can_be_edited(board, monkeypatch):
+    client, path = board
+    csrf = publisher(client, path)
+    date, due = fields(5)
+    form = {"csrf": csrf, "deck_slug": "general"}
+    assert (
+        client.post(
+            "/admin/posts",
+            data=form | date | {"title": "Silent scheduled", "delivery_mode": "deck"},
+        ).status_code
+        == 303
+    )
+    assert (
+        client.post(
+            "/admin/posts", data=form | date | {"title": "Made silent before publication"}
+        ).status_code
+        == 303
+    )
+    silent, edited = posts.list_scheduled_posts(path, 1)
+    assert not silent["send_push"] and edited["send_push"]
+    edit = f"/admin/decks/general/posts/{edited['id']}/edit"
+    assert 'name="delivery_mode" value="push" checked' in client.get(edit).text
+    assert (
+        client.post(
+            edit, data=form | date | {"title": edited["title"], "delivery_mode": "deck"}
+        ).status_code
+        == 303
+    )
+    assert 'name="delivery_mode" value="deck" checked' in client.get(edit).text
+    assert "Deck only" in client.get("/admin/notices/general").text
+    assert (
+        client.post(
+            "/admin/posts", data=form | date | {"title": "Alert at publication"}
+        ).status_code
+        == 303
+    )
+    prepare_database(path.parent)
+    calls = []
+    monkeypatch.setattr(
+        scheduled, "deliver_notice", lambda _, post_id, *rest: calls.append(post_id)
+    )
+    for _ in range(3):
+        assert scheduled.publish_next(path, Settings(), now=due)
+    assert not scheduled.publish_next(path, Settings(), now=due)
+    public = client.get("/").text
+    assert "Silent scheduled" in public and edited["title"] in public
+    assert len(calls) == 1 and posts.get_post(path, calls[0])["title"] == "Alert at publication"

@@ -41,7 +41,8 @@ def claim_due(path: Path, now: int) -> tuple[int, tuple[int, int] | None] | None
         db.execute("BEGIN IMMEDIATE")
         row = db.execute(
             """SELECT p.id, p.deck_id, p.pin_on_publish, d.push_revision,
-                      d.password_hash IS NULL OR d.protected_push <> 'off' AS eligible
+                      p.send_push = 1 AND (d.password_hash IS NULL OR d.protected_push <> 'off')
+                      AS eligible
                FROM posts AS p JOIN decks AS d ON d.id = p.deck_id
                WHERE d.archived = 0 AND p.scheduled_at <= ?
                ORDER BY p.scheduled_at, p.id LIMIT 1""",

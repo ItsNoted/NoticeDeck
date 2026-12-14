@@ -55,6 +55,7 @@ def save_notice(
     link_url: Annotated[str, Form()] = "",
     link_label: Annotated[str, Form()] = "",
     pinned: Annotated[str, Form()] = "",
+    delivery_mode: Annotated[str, Form()] = "",
     schedule_local: Annotated[str, Form()] = "",
     schedule_utc: Annotated[str, Form()] = "",
     csrf: Annotated[str, Form()] = "",
@@ -69,6 +70,7 @@ def save_notice(
     pin = pinned.lower() in {"on", "true", "1", "yes"}
     error_message = ""
     scheduled_at = None
+    send_push = None
     if not (1 <= len(title) <= 140 and len(body) <= 4000):
         error_message = (
             "Enter alert text (up to 140 characters). Details can be up to 4,000 characters."
@@ -79,8 +81,9 @@ def save_notice(
             link_label = posts.normalize_notice_link_label(link_label, link_url)
             if post["scheduled_at"] is not None:
                 scheduled_at = parse_schedule(schedule_local, schedule_utc, required=True)
-            elif schedule_local or schedule_utc:
-                raise ValueError("A published notice cannot be rescheduled.")
+                send_push = posts.parse_notice_delivery(delivery_mode)
+            elif schedule_local or schedule_utc or delivery_mode:
+                raise ValueError("A published notice’s schedule or delivery cannot be changed.")
         except ValueError as error:
             error_message = str(error)
     if error_message:
@@ -96,6 +99,7 @@ def save_notice(
                 "link_label": link_label,
                 "pinned": pin,
                 "draft_schedule": schedule_local[:16],
+                "send_push": delivery_mode != "deck" if delivery_mode else post["send_push"],
             },
             error_message,
         )
@@ -109,6 +113,7 @@ def save_notice(
         link_url=link_url,
         link_label=link_label,
         scheduled_at=scheduled_at,
+        send_push=send_push,
     ):
         raise HTTPException(status_code=404, detail="Notice not found")
     return _redirect(published_admin_url(deck["slug"]) + ("#scheduled" if scheduled_at else ""))

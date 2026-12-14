@@ -615,6 +615,7 @@ def publish(
     link_url: Annotated[str, Form()] = "",
     link_label: Annotated[str, Form()] = "",
     pinned: Annotated[str, Form()] = "",
+    delivery_mode: Annotated[str, Form()] = "",
     schedule_local: Annotated[str, Form()] = "",
     schedule_utc: Annotated[str, Form()] = "",
     csrf: Annotated[str, Form()] = "",
@@ -640,6 +641,7 @@ def publish(
         try:
             link_url = notices.normalize_notice_link(link_url)
             link_label = notices.normalize_notice_link_label(link_label, link_url)
+            notices.parse_notice_delivery(delivery_mode)
             scheduled_at = parse_schedule(schedule_local, schedule_utc)
         except ValueError as error:
             error_message = str(error)
@@ -656,6 +658,7 @@ def publish(
             draft_link_label=link_label,
             draft_pinned=should_pin,
             draft_schedule=schedule_local[:16],
+            draft_send_push=delivery_mode != "deck",
         )
     try:
         post_id, delivery = notices.create_post_for_delivery(
@@ -667,6 +670,7 @@ def publish(
             link_url=link_url,
             link_label=link_label,
             scheduled_at=scheduled_at,
+            send_push=delivery_mode != "deck",
         )
     except notices.DeckNotFound as error:
         raise HTTPException(status_code=404, detail="Deck not found") from error

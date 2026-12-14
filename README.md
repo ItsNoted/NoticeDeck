@@ -84,7 +84,8 @@ The public feed can be read over ordinary HTTP on a trusted LAN. **Web Push requ
 To schedule a notice, set **Publish at** on the new notice form. The time uses your
 browser’s time zone. Edit or cancel a pending notice from the deck’s **Notices** page.
 If the server is offline at the scheduled time, it publishes soon after restart.
-Push is best effort and uses the deck’s alert policy at publication.
+Choose **Post to deck only** to publish without a push alert. **Send a phone alert**
+is selected by default and follows the deck’s alert policy at publication.
 
 NoticeDeck uses [standard Web Push](https://web.dev/articles/push-notifications-how-push-works), not text messages. When someone opts in, their browser gives your NoticeDeck server a subscription for that device. When you publish an alert, your server sends the encrypted short message to the push service selected by that browser. On iPhone and iPad, that's [Apple Push Notification service](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/). The device can show the alert even when the board isn't open.
 
