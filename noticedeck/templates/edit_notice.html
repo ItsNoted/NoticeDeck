@@ -32,6 +32,8 @@
       <label class="check-row" for="pinned"><input id="pinned" type="checkbox" name="pinned" aria-describedby="pin-help" value="true"{% if post.pinned %} checked{% endif %}> Pin this notice</label>
       <p class="field-hint" id="pin-help">Only one notice can be pinned per deck. Pinning this replaces the current pin.</p>
       {% if post.scheduled_at %}
+      {% set send_push = post.send_push %}
+      {% include "_notice_delivery_fields.html" %}
       {% set schedule_draft = post.draft_schedule|default('') %}
       {% set schedule_required = true %}
       {% set schedule_saved = post.scheduled_at %}

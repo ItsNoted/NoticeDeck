@@ -346,3 +346,7 @@ a:hover { text-decoration-thickness: 2px; }
 .delete-confirm input { flex: 0 0 auto; width: 1rem; height: 1rem; margin: 0; accent-color: var(--danger); }
 
 .field-hint { margin: -.25rem 0 .3rem; color: var(--muted); font-size: .82rem; }
+
+.notice-delivery { border: 0; padding: 0; margin: 1rem 0; min-width: 0; }
+.notice-delivery legend { padding: 0; font-weight: 650; }
+.form-panel .notice-delivery .check-row { margin: 0; }

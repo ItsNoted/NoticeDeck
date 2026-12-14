@@ -32,6 +32,7 @@
         <div>
           <strong>{{ post.title }}</strong>
           <time class="notice-time" datetime="{{ post.scheduled_at }}" data-scheduled-time>{{ post.scheduled_at }}</time>
+          {% if not post.send_push %}<span class="notice-time">Deck only</span>{% endif %}
         </div>
         <a class="deck-action" href="/admin/decks/{{ selected_deck.slug }}/posts/{{ post.id }}/edit">Edit or cancel</a>
       </li>

@@ -55,6 +55,12 @@ def normalize_notice_link_label(value: str, link_url: str) -> str:
     return value
 
 
+def parse_notice_delivery(value: str) -> bool | None:
+    if value not in {"", "push", "deck"}:
+        raise ValueError("Choose whether to send a phone alert for this notice.")
+    return None if not value else value == "push"
+
+
 class DeckNotFound(ValueError):
     """A requested deck no longer exists as a public deck."""
 
@@ -97,6 +103,7 @@ def _post(row, now: int) -> dict:
         "link_url": row["link_url"],
         "link_label": row["link_label"],
         "pinned": bool(row["pin_on_publish"] if row["scheduled_at"] is not None else row["pinned"]),
+        "send_push": bool(row["send_push"]),
         "scheduled_at": (
             datetime.fromtimestamp(row["scheduled_at"], UTC).isoformat().replace("+00:00", "Z")
             if row["scheduled_at"] is not None
@@ -360,6 +367,7 @@ def create_post_for_delivery(
     link_url: str = "",
     link_label: str = "",
     scheduled_at: int | None = None,
+    send_push: bool = True,
 ) -> tuple[int, tuple[int, int] | None]:
     link_url = normalize_notice_link(link_url)
     link_label = normalize_notice_link_label(link_label, link_url)
@@ -374,9 +382,9 @@ def create_post_for_delivery(
             )
         result = db.execute(
             "INSERT INTO posts (id, title, body, pinned, created_at, deck_id, "
-            "link_url, link_label, scheduled_at, pin_on_publish) "
+            "link_url, link_label, scheduled_at, pin_on_publish, send_push) "
             "VALUES (MAX(COALESCE((SELECT MAX(id) FROM posts), 0), "
-            "COALESCE((SELECT MAX(id) FROM deleted_post_ids), 0)) + 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "COALESCE((SELECT MAX(id) FROM deleted_post_ids), 0)) + 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 title,
                 body,
@@ -387,12 +395,16 @@ def create_post_for_delivery(
                 link_label,
                 scheduled_at,
                 pinned and scheduled_at is not None,
+                send_push,
             ),
         )
         assert result.lastrowid is not None
         identity = (deck["id"], deck["push_revision"])
         eligible = deck["password_hash"] is None or deck["protected_push"] != "off"
-        return result.lastrowid, identity if eligible and scheduled_at is None else None
+        return (
+            result.lastrowid,
+            identity if send_push and eligible and scheduled_at is None else None,
+        )
 
 
 def get_deck_post(path: Path, deck_id: int, post_id: int) -> dict | None:
@@ -417,6 +429,7 @@ def update_deck_post(
     link_url: str = "",
     link_label: str = "",
     scheduled_at: int | None = None,
+    send_push: bool | None = None,
 ) -> bool:
     if not 0 < post_id <= 2**63 - 1:
         return False
@@ -428,10 +441,20 @@ def update_deck_post(
             return (
                 db.execute(
                     "UPDATE posts SET title = ?, body = ?, link_url = ?, link_label = ?, "
-                    "scheduled_at = ?, pin_on_publish = ? "
+                    "scheduled_at = ?, pin_on_publish = ?, send_push = COALESCE(?, send_push) "
                     "WHERE id = ? AND deck_id = ? AND scheduled_at IS NOT NULL "
                     "AND EXISTS (SELECT 1 FROM decks WHERE id = posts.deck_id AND archived = 0)",
-                    (title, body, link_url, link_label, scheduled_at, pinned, post_id, deck_id),
+                    (
+                        title,
+                        body,
+                        link_url,
+                        link_label,
+                        scheduled_at,
+                        pinned,
+                        send_push,
+                        post_id,
+                        deck_id,
+                    ),
                 ).rowcount
                 == 1
             )

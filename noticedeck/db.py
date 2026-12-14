@@ -167,6 +167,11 @@ def migrate_decks(db: sqlite3.Connection) -> None:
             "ALTER TABLE posts ADD COLUMN pin_on_publish INTEGER NOT NULL DEFAULT 0 "
             "CHECK (pin_on_publish IN (0, 1))"
         )
+    if "send_push" not in columns:
+        db.execute(
+            "ALTER TABLE posts ADD COLUMN send_push INTEGER NOT NULL DEFAULT 1 "
+            "CHECK (send_push IN (0, 1))"
+        )
     db.execute(
         "CREATE INDEX IF NOT EXISTS posts_due ON posts (scheduled_at, id) "
         "WHERE scheduled_at IS NOT NULL"

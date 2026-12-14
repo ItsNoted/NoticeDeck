@@ -1,0 +1,6 @@
+<fieldset class="notice-delivery" aria-describedby="notice-delivery-help">
+  <legend>Phone alert</legend>
+  <label class="check-row"><input type="radio" name="delivery_mode" value="push"{% if send_push %} checked{% endif %}> Send a phone alert</label>
+  <label class="check-row"><input type="radio" name="delivery_mode" value="deck"{% if not send_push %} checked{% endif %}> Post to deck only</label>
+  <p class="field-hint" id="notice-delivery-help">Both options publish the notice. Phone alerts still follow this deck’s alert settings.</p>
+</fieldset>

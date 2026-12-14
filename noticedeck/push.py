@@ -309,7 +309,7 @@ def deliver_notice(
                 "d.password_hash IS NOT NULL AS protected,d.protected_push "
                 "FROM push_clients c JOIN push_decks s ON c.owner_digest=s.owner_digest "
                 "JOIN posts p ON p.deck_id=s.deck_id JOIN decks d ON d.id=p.deck_id "
-                "WHERE p.id=? AND p.scheduled_at IS NULL AND c.owner_digest=? "
+                "WHERE p.id=? AND p.scheduled_at IS NULL AND p.send_push=1 AND c.owner_digest=? "
                 "AND d.archived=0 AND d.id=? AND d.push_revision=? "
                 "AND (d.password_hash IS NULL OR d.protected_push<>'off')",
                 (post_id, digest, *identity),
