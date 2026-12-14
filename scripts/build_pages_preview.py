@@ -653,7 +653,7 @@ DEMO_BRANDS = {
 
 def brand_icon(key):
     if key == "athletics":
-        return "/static/demo-brands/eastmark-ravens.webp"
+        return "/static/demo-brands/eastmark-ravens-v2.webp"
     return f"/static/demo-brands/{key}.svg"
 
 
@@ -922,7 +922,7 @@ def main():
             src = DEMO_MOBILE_NAV / f"nav.{extension}"
             (OUTPUT / f"static/demo-mobile-nav.{extension}").write_bytes(src.read_bytes())
         for key, (_, background, ink, mark) in DEMO_BRANDS.items():
-            icon = OUTPUT / brand_icon(key).lstrip("/")
+            icon = OUTPUT / "static" / "demo-brands" / f"{key}.svg"
             icon.parent.mkdir(parents=True, exist_ok=True)
             icon.write_text(
                 '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
@@ -930,6 +930,9 @@ def main():
                 f'<g color="{ink}" fill="none" stroke="{ink}" stroke-width="1.6" '
                 f'stroke-linecap="round" stroke-linejoin="round">{mark}</g></svg>'
             )
+        # Uploaded artwork must survive generating the fallback SVGs unchanged.
+        custom = brand_icon("athletics").lstrip("/")
+        assert (OUTPUT / custom).read_bytes() == (SOURCE / custom).read_bytes(), custom
         path = OUTPUT / "static/relative-time.js"
         text = path.read_text()
         hook = ".map((element) => ({ element, date: new Date(element.dateTime) }))"
