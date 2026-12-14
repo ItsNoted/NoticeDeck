@@ -10,7 +10,8 @@
         {% if icon == "bell" %}<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>
         {% elif icon == "decks" %}<rect x="3" y="3" width="7" height="7" rx="1.3"/><rect x="14" y="3" width="7" height="7" rx="1.3"/><rect x="3" y="14" width="7" height="7" rx="1.3"/><rect x="14" y="14" width="7" height="7" rx="1.3"/>
         {% elif icon == "qr" %}<path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h2v2h4v4h-2m-4-2v2m6-8v1M12 5v2m-7 5h2m5 0v2"/>
-        {% elif icon == "calendar" %}<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-12 6l2 2l4-4"/>{% endif %}
+        {% elif icon == "calendar" %}<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-12 6l2 2l4-4"/>
+        {% elif icon == "palette" %}<path d="M12 3a9 9 0 1 0 0 18h1.5a1.7 1.7 0 0 0 1.3-2.8 1.6 1.6 0 0 1 1.2-2.7H18a3 3 0 0 0 3-3A9 9 0 0 0 12 3z"/><path d="M7.5 11h.01m3-3.5h.01m4 .5h.01m3 3h.01"/>{% endif %}
       </svg>
     </span>
     <div><h3>{{ title }}</h3><p>{{ description }}</p></div>
@@ -51,6 +52,7 @@
       {{ feature("bell", "Optional phone alerts", "Readers can opt in to browser push on a supported device. An alert opens the exact notice, where there’s room for more detail.") }}
       {{ feature("qr", "Share a link or print a QR flyer", "Put a deck’s QR code on a handout or a bulletin board. Scanning it opens that deck directly.") }}
       {{ feature("calendar", "Schedule notices ahead of time", "Pick the date and time for a notice to go live. It stays hidden until then and sends a phone alert if alerts are enabled.") }}
+      {{ feature("palette", "Custom branding", "Give your notice board your group’s name and logo. Update both in Site Settings without editing configuration files.") }}
     </ul>
   </section>
 
