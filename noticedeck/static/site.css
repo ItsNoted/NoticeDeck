@@ -196,7 +196,7 @@ a:hover { text-decoration-thickness: 2px; }
 .form-intro { color: var(--body); margin: .45rem 0 1rem; }
 .form-panel form { display: grid; gap: .43rem; }
 .form-panel label { margin-top: .45rem; font-size: .9rem; font-weight: 600; }
-.form-panel input:not([type="checkbox"]), .form-panel textarea {
+.form-panel input:not([type="checkbox"], [type="radio"]), .form-panel textarea {
   display: block;
   width: 100%;
   min-height: 44px;
@@ -209,7 +209,7 @@ a:hover { text-decoration-thickness: 2px; }
 .form-panel textarea { resize: vertical; }
 .field-hint { margin: -.1rem 0 .2rem; color: var(--body); font-size: .83rem; }
 .form-panel .check-row { display: flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; }
-.check-row input { accent-color: var(--accent); width: 1rem; height: 1rem; margin: 0; }
+.check-row input { flex: 0 0 1rem; accent-color: var(--accent); width: 1rem; height: 1rem; margin: 0; }
 .primary-button {
   justify-self: start;
   min-height: 44px;
