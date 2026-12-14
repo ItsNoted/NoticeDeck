@@ -652,6 +652,8 @@ DEMO_BRANDS = {
 
 
 def brand_icon(key):
+    if key == "athletics":
+        return "/static/demo-brands/custom-branding.webp"
     return f"/static/demo-brands/{key}.svg"
 
 
