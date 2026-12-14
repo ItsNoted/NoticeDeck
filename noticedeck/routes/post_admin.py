@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Form, HTTPException, Request
 
 from .. import posts
+from ..scheduled import parse_schedule
 from .admin import _admin_access, _get_deck, _redirect, _require_csrf, published_admin_url
 from .common import render
 
@@ -54,6 +55,8 @@ def save_notice(
     link_url: Annotated[str, Form()] = "",
     link_label: Annotated[str, Form()] = "",
     pinned: Annotated[str, Form()] = "",
+    schedule_local: Annotated[str, Form()] = "",
+    schedule_utc: Annotated[str, Form()] = "",
     csrf: Annotated[str, Form()] = "",
 ):
     session, redirect = _admin_access(request)
@@ -65,6 +68,7 @@ def save_notice(
     title, body = title.strip(), body.strip()
     pin = pinned.lower() in {"on", "true", "1", "yes"}
     error_message = ""
+    scheduled_at = None
     if not (1 <= len(title) <= 140 and len(body) <= 4000):
         error_message = (
             "Enter alert text (up to 140 characters). Details can be up to 4,000 characters."
@@ -73,6 +77,10 @@ def save_notice(
         try:
             link_url = posts.normalize_notice_link(link_url)
             link_label = posts.normalize_notice_link_label(link_label, link_url)
+            if post["scheduled_at"] is not None:
+                scheduled_at = parse_schedule(schedule_local, schedule_utc, required=True)
+            elif schedule_local or schedule_utc:
+                raise ValueError("A published notice cannot be rescheduled.")
         except ValueError as error:
             error_message = str(error)
     if error_message:
@@ -87,6 +95,7 @@ def save_notice(
                 "link_url": link_url[: posts.MAX_NOTICE_LINK],
                 "link_label": link_label,
                 "pinned": pin,
+                "draft_schedule": schedule_local[:16],
             },
             error_message,
         )
@@ -99,9 +108,10 @@ def save_notice(
         pin,
         link_url=link_url,
         link_label=link_label,
+        scheduled_at=scheduled_at,
     ):
         raise HTTPException(status_code=404, detail="Notice not found")
-    return _redirect(published_admin_url(deck["slug"]))
+    return _redirect(published_admin_url(deck["slug"]) + ("#scheduled" if scheduled_at else ""))
 
 
 @router.post(DELETE_PATH)

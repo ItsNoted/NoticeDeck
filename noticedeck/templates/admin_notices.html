@@ -1,5 +1,6 @@
 {% extends "admin_base.html" %}
 {% set active_admin_tab = "notices" %}
+{% block admin_assets %}{% if not design_preview|default(false) %}<script src="{{ script_urls['scheduled-notices.js'] }}" defer></script>{% endif %}{% endblock %}
 {% block title %}{{ selected_deck.name }} notices · NoticeDeck{% endblock %}
 {% block header_actions %}
   {% if not design_preview|default(false) %}
@@ -21,6 +22,22 @@
   </div>
   {% if design_preview|default(false) %}
   <p class="deck-preview-status">For demonstration only. Sample notices can’t be changed.</p>
+  {% endif %}
+  {% if scheduled_posts %}
+  <section class="published" id="scheduled" aria-labelledby="scheduled-title" tabindex="-1">
+    <h2 id="scheduled-title">Scheduled in {{ selected_deck.name }}</h2>
+    <ul class="published-list">
+      {% for post in scheduled_posts %}
+      <li>
+        <div>
+          <strong>{{ post.title }}</strong>
+          <time class="notice-time" datetime="{{ post.scheduled_at }}" data-scheduled-time>{{ post.scheduled_at }}</time>
+        </div>
+        <a class="deck-action" href="/admin/decks/{{ selected_deck.slug }}/posts/{{ post.id }}/edit">Edit or cancel</a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
   {% endif %}
   {% include "_published_notices.html" %}
 {% endblock %}

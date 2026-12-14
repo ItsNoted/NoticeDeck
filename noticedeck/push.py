@@ -129,7 +129,8 @@ def _available_decks(db, cookies):
             "FROM decks WHERE archived=0 AND "
             "(password_hash IS NULL OR protected_push<>'off') ORDER BY id<>1, name_key, id"
         )
-        if not row["protected"] or has_grant(
+        if not row["protected"]
+        or has_grant(
             db, row["id"], row["password_version"], cookies.get(grant_cookie_name(row["id"]))
         )
     ]
@@ -211,7 +212,9 @@ def save_preferences(
                 "This browser subscription needs to be reset on this device."
             ) from None
         db.execute("DELETE FROM push_decks WHERE owner_digest=?", (digest,))
-        db.executemany("INSERT INTO push_decks VALUES (?, ?)", [(digest, i) for i in chosen | retained])
+        db.executemany(
+            "INSERT INTO push_decks VALUES (?, ?)", [(digest, i) for i in chosen | retained]
+        )
 
 
 class NoRedirectSession(requests.Session):
@@ -306,7 +309,8 @@ def deliver_notice(
                 "d.password_hash IS NOT NULL AS protected,d.protected_push "
                 "FROM push_clients c JOIN push_decks s ON c.owner_digest=s.owner_digest "
                 "JOIN posts p ON p.deck_id=s.deck_id JOIN decks d ON d.id=p.deck_id "
-                "WHERE p.id=? AND c.owner_digest=? AND d.archived=0 AND d.id=? AND d.push_revision=? "
+                "WHERE p.id=? AND p.scheduled_at IS NULL AND c.owner_digest=? "
+                "AND d.archived=0 AND d.id=? AND d.push_revision=? "
                 "AND (d.password_hash IS NULL OR d.protected_push<>'off')",
                 (post_id, digest, *identity),
             ).fetchone()
