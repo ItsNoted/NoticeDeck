@@ -1,0 +1,52 @@
+{% extends "admin_base.html" %}
+{% set active_admin_tab = "push-insights" %}
+{% block title %}Push Insights · {{ board_name }}{% endblock %}
+{% block admin_assets %}<link rel="stylesheet" href="{{ css_urls['push-insights.css'] }}">{% endblock %}
+{% block admin_content %}
+<section class="push-insights">
+  <header class="push-insights-heading">
+    <h1>Push Insights</h1>
+    <p>Counts are for push notifications only. They don’t include deck visits or notice reads.</p>
+  </header>
+  <section aria-labelledby="push-subscriptions-heading">
+    <h2 id="push-subscriptions-heading">Active push subscriptions</h2>
+    <p>Browsers or devices that opted into PWA push for each deck, not unique people or everyone who visits the deck.</p>
+    {% if not enabled %}<p>Push sending is currently off. Existing subscriptions are still shown.</p>{% endif %}
+    <dl class="push-subscriptions">
+      {% for deck in decks %}<div><dt>{{ deck.name }}</dt><dd>{{ '{:,}'.format(deck.subscriptions) }}</dd></div>{% endfor %}
+    </dl>
+  </section>
+  <section aria-labelledby="push-sends-heading">
+    <h2 id="push-sends-heading">Push results by notice</h2>
+    <p>Accepted means the browser’s push provider accepted the request, not that the device received it. Taps are counted only when a browser reports one, not as read receipts. Statistics aren’t backfilled.</p>
+    <ul class="push-result-list">
+      {% for notice in notices %}
+      <li class="push-result">
+        <div class="push-notice-name"><strong>{{ notice.title }}</strong><span>{{ notice.deck_name }}</span></div>
+        {% if notice.scheduled_at %}
+          <span class="push-count-status">{{ 'Scheduled · push requested' if notice.send_push else 'Scheduled · no push' }}</span>
+        {% elif not notice.send_push %}
+          <span class="push-count-status">Posted without push</span>
+        {% elif notice.attempts is none %}
+          <span class="push-count-status">Not tracked</span>
+        {% else %}
+          <dl class="push-result-metrics">
+            {% for key,label in [('attempts','Attempts'),('accepted','Accepted'),('failed','Failed'),('expired','Expired'),('taps','Taps')] %}
+            <div><dt>{{ label }}</dt><dd>{{ '{:,}'.format(notice[key]) }}</dd></div>
+            {% endfor %}
+          </dl>
+          {% if notice.unresolved %}<span class="push-count-status">{{ '{:,}'.format(notice.unresolved) }} {{ 'outcome' if notice.unresolved == 1 else 'outcomes' }} pending or unknown</span>{% endif %}
+        {% endif %}
+      </li>
+      {% else %}<li class="push-result"><span class="push-count-status">No notices on this page.</span></li>{% endfor %}
+    </ul>
+    <p><small>Expired subscriptions were rejected as invalid by the provider and removed when still registered. Other errors are counted separately.</small></p>
+    {% if page > 1 or has_next %}
+    <nav class="push-results-pages" aria-label="Push result pages">
+      {% if page > 1 %}<a href="?page={{ page - 1 }}">Previous</a>{% endif %}
+      {% if has_next %}<a href="?page={{ page + 1 }}">Next</a>{% endif %}
+    </nav>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

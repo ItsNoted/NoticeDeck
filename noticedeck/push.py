@@ -3,6 +3,7 @@
 import hashlib
 import ipaddress
 import json
+import logging
 import re
 import socket
 import sqlite3
@@ -16,10 +17,13 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from pywebpush import WebPushException, webpush
 
+from . import push_insights
 from .branding import branding_context
 from .db import connection
 from .deck_security import grant_cookie_name, has_grant, revoke_push
 from .settings import Settings
+
+logger = logging.getLogger(__name__)
 
 MAX_CLIENTS = 500
 MAX_DECKS = 48
@@ -256,20 +260,18 @@ def send_message(client, config, payload):
 
 def _send(path, client, config, payload):
     try:
-        response = send_message(client, config, payload)
-        return 200 <= response.status_code < 300
+        status = send_message(client, config, payload).status_code
     except (WebPushException, requests.RequestException, ValueError, OSError) as error:
-        if (
-            isinstance(error, WebPushException)
-            and error.response is not None
-            and error.response.status_code in (404, 410)
-        ):
-            with connection(path) as db:
-                db.execute(
-                    "DELETE FROM push_clients WHERE owner_digest=? AND endpoint=?",
-                    (client["owner_digest"], client["endpoint"]),
-                )
-        return False
+        response = getattr(error, "response", None)
+        status = response.status_code if response is not None else None
+    if status in (404, 410):
+        with connection(path) as db:
+            db.execute(
+                "DELETE FROM push_clients WHERE owner_digest=? AND endpoint=?",
+                (client["owner_digest"], client["endpoint"]),
+            )
+        return "expired"
+    return "accepted" if status is not None and 200 <= status < 300 else "failed"
 
 
 def send_test(path, owner):
@@ -282,13 +284,18 @@ def send_test(path, owner):
         if not client or not config or client["next_test"] > now:
             return False
         db.execute("UPDATE push_clients SET next_test=? WHERE owner_digest=?", (now + 60, digest))
-    return _send(path, client, config, {"title": "NoticeDeck test", "url": "/"})
+    return _send(path, client, config, {"title": "NoticeDeck test", "url": "/"}) == "accepted"
 
 
 def deliver_notice(
     path: Path, post_id: int, identity: tuple[int, int], settings: Settings | None = None
 ) -> None:
     """Send only for the deck and privacy policy in effect at publication."""
+    try:
+        tracked = push_insights.start_notice(path, post_id, identity)
+    except sqlite3.Error:
+        logger.warning("Could not start push insights for this notice.")
+        tracked = False
     with connection(path) as db:
         recipients = [
             row[0]
@@ -327,4 +334,17 @@ def deliver_notice(
         if client["protected"] and client["protected_push"] == "generic":
             payload["title"] = "New notice"
         # Never send the deck name, password, or full notice details.
-        _send(path, client, config, payload)
+        pending = False
+        if tracked:
+            try:
+                pending = push_insights.begin_attempt(path, post_id)
+                if pending:
+                    payload["tap"] = push_insights.issue_tap_token(post_id, config["private_key"])
+            except sqlite3.Error:
+                logger.warning("Could not record a push attempt.")
+        outcome = _send(path, client, config, payload)
+        if pending:
+            try:
+                push_insights.finish_attempt(path, post_id, outcome)
+            except sqlite3.Error:
+                logger.warning("Could not record a push outcome.")

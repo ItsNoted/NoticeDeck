@@ -12,4 +12,7 @@
   {{ section("notices", "/admin/notices", "Notices", "M6 3h9l4 4v14H5V3h1Zm8 0v5h5M8 12h8m-8 4h6") }}
   {{ section("settings", "/admin/settings", "Site Settings", "M4 7h16M4 17h16M8 4v6m8 4v6") }}
   {{ section("push", "/admin/push", "Push", "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4") }}
+  {% if not design_preview|default(false) %}
+  {{ section("push-insights", "/admin/push/insights", "Push Insights", "M4 4v16h16M7 16l4-5 3 2 5-6") }}
+  {% endif %}
 </nav>

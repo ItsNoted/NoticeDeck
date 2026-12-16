@@ -4,7 +4,7 @@ const { readFileSync } = require("node:fs");
 const path = require("node:path");
 const { runInNewContext } = require("node:vm");
 
-function worker(userAgent = "") {
+function worker(userAgent = "", fetch = async () => {}) {
   const callbacks = {};
   const shown = [];
   const opened = [];
@@ -22,7 +22,7 @@ function worker(userAgent = "") {
   };
   runInNewContext(
     readFileSync(path.join(__dirname, "../noticedeck/static/push-worker.js"), "utf8"),
-    { self, URL },
+    { self, URL, fetch },
   );
   return { callbacks, shown, opened, installs: () => installs };
 }
@@ -132,4 +132,31 @@ test("unflagged payloads keep the configured title", async () => {
   await task;
   assert.equal(shown[0][0], "Skyraven High School");
   assert.equal(shown[0][1].body, "Practice at 4");
+});
+
+test("records reported taps by POST without cookies, then still opens the notice", async () => {
+  const submitted = [];
+  const { callbacks, shown, opened } = worker("", async (...args) => {
+    submitted.push(args);
+    throw new Error("fixture offline");
+  });
+  let task;
+  const waitUntil = promise => { task = promise; };
+  const token = "12.1999999999." + "a".repeat(32) + "." + "b".repeat(64);
+  callbacks.push({ data: { json: () => ({ title: "New notice", url: "/posts/12", tap: token }) }, waitUntil });
+  await task;
+  assert.equal(shown[0][1].data.tap, token);
+  callbacks.notificationclick({ notification: { close(){}, data: shown[0][1].data }, waitUntil });
+  await task;
+  assert.deepEqual(opened, ["https://notices.test/posts/12"]);
+  assert.equal(submitted.length, 1);
+  const [url, opts] = submitted[0];
+  assert.equal(url, "/push/tap");
+  assert.equal(opts.method, "POST");
+  assert.equal(opts.credentials, "omit");
+  assert.equal(opts.redirect, "error");
+  assert.equal(JSON.parse(opts.body).token, token);
+  callbacks.notificationclick({ notification: { close(){}, data: { url: "/", tap: token } }, waitUntil });
+  await task;
+  assert.equal(submitted.length, 1);
 });

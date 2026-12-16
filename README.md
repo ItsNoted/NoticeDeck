@@ -138,7 +138,7 @@ In another terminal, run `python -m pytest` and `ruff check .`. Local data is wr
 
 ## Roadmap
 
-These ideas are planned, not available yet.
+Checked items are available. Unchecked items are planned.
 
 ### Frontend
 
@@ -153,7 +153,7 @@ These ideas are planned, not available yet.
 - [ ] **Deck-level publishing access:** Let people publish to their assigned decks without giving them full admin access.
 - [ ] **Custom flyer builder:** Add a title, description, and optional details to a printable flyer. Save your logo and colors for reuse, while keeping the deck’s QR code front and center.
 - [ ] **Notice expiration:** Set a time for a notice to leave the active feed and stop trying to deliver its alert.
-- [ ] **Push insights:** See subscription counts per deck and send attempts, provider acceptances, failures, and expired subscriptions per notice. Count recorded notification taps when the browser can report them. Show totals, not individual activity; provider acceptance does not prove the alert appeared, and taps are not read receipts.
+- [x] **Push insights:** See opted-in browser or device subscriptions by deck, plus attempts, provider acceptances, failures, expired subscriptions, and browser-reported notification taps by notice. Admins see totals only. Provider acceptance is not device delivery, and taps are not read receipts.
 - [ ] **Reusable notice templates:** Give each template an internal name and optional fill-in fields, then use it to draft a title, short alert, and optional details. Staff choose the deck separately and can edit the draft before sending.
 - [ ] **Preview a push on your own phone:** Send a draft’s actual notification to your own subscribed device before publishing, without notifying the deck’s subscribers.
 - [ ] **Temporary decks:** Give a short-lived event or project its own feed and QR code, then archive the deck without breaking links to past notices.
