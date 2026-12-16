@@ -4,11 +4,11 @@ from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Form, HTTPException, Request, Response
+from fastapi import APIRouter, Form, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from .. import push
+from .. import push, push_insights
 from ..branding import branding_context, site_logo
 from ..pwa_icons import ICON_SIZES, MANIFEST_ICON_SIZES, icon_url, png_icon
 from .admin import _admin_access, _require_csrf
@@ -45,6 +45,11 @@ class TestForm(BaseModel):
     csrf: str = Field(max_length=80)
 
 
+class TapForm(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    token: str = Field(max_length=130)
+
+
 def _check_origin(request):
     # The browser supplies Origin even when HTTPS terminates at a reverse proxy
     # and the upstream connection is plain HTTP. Compare the preserved authority
@@ -73,17 +78,17 @@ def _check_origin(request):
         raise HTTPException(403, "Use this board’s HTTPS address.")
 
 
-async def _limited_json(request, model):
+async def _limited_json(request, model, *, limit=8192, error_message="Invalid browser subscription."):
     _check_origin(request)
     payload = bytearray()
     async for chunk in request.stream():
-        if len(payload) + len(chunk) > 8192:
-            raise HTTPException(413, "Subscription is too large.")
+        if len(payload) + len(chunk) > limit:
+            raise HTTPException(413, "Request is too large.")
         payload.extend(chunk)
     try:
         return model.model_validate_json(payload)
     except ValidationError:
-        raise HTTPException(400, "Invalid browser subscription.") from None
+        raise HTTPException(400, error_message) from None
 
 
 def _page(request, session, error=None):
@@ -98,6 +103,28 @@ def _page(request, session, error=None):
         error=error,
         status=400 if error else 200,
     )
+
+
+@router.get("/admin/push/insights")
+def admin_push_insights(request: Request, page: Annotated[int, Query(ge=1, le=100000)] = 1):
+    _, redirect = _admin_access(request)
+    if redirect is not None:
+        return redirect
+    decks, notices, has_next, enabled = push_insights.report(request.app.state.db_path, page)
+    result = render(request, "push_insights.html", decks=decks, notices=notices, enabled=enabled,
+                    page=page, has_next=has_next)
+    result.headers["Cache-Control"] = "private, no-store"
+    return result
+
+
+@router.post("/push/tap")
+async def push_tap(request: Request):
+    from starlette.concurrency import run_in_threadpool
+
+    form = await _limited_json(request, TapForm, limit=320, error_message="Invalid receipt.")
+    await run_in_threadpool(push_insights.record_tap, request.app.state.db_path, form.token)
+    # No receipt validity oracle or identifier exposed.
+    return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
 
 @router.get("/admin/push")

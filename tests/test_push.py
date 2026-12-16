@@ -159,16 +159,16 @@ def test_per_browser_opt_in_and_post_permalink(board, monkeypatch):
     token = publisher(client, path)
     fields = {"title": "Sample title", "body": "Not in notification", "csrf": token}
     assert client.post("/admin/posts", data=fields | {"deck_slug": "general"}).status_code == 303
-    assert seen == [(first["endpoint"], {
+    assert [(url, {k: v for k, v in data.items() if k != "tap"}) for url, data in seen] == [(first["endpoint"], {
         "title": "Sample title", "site_name": "Skyraven High School", "url": "/posts/1",
     })]
     assert client.post("/admin/posts", data=fields | {"deck_slug": "team"}).status_code == 303
-    assert seen[-1] == (
+    assert (seen[-1][0], {k: v for k, v in seen[-1][1].items() if k != "tap"}) == (
         "https://fcm.googleapis.com/fcm/send/other",
         {"title": "Sample title", "site_name": "Skyraven High School", "url": "/posts/2"},
     )
     assert client.post("/admin/posts", data=fields | {"deck_slug": "private"}).status_code == 303
-    assert len(seen) == 2
+    assert len(seen) == 2 and all(push.push_insights.TOKEN.fullmatch(data["tap"]) for _, data in seen)
     assert json_post(client, "/admin/push/test", owner=UNRELATED, csrf=token).status_code == 400
     assert json_post(client, "/admin/push/test", owner=OWNER, csrf=token).json()["accepted"]
     assert seen[-1] == (first["endpoint"], {"title": "NoticeDeck test", "url": "/"})
@@ -305,7 +305,8 @@ def test_protected_mode_with_unlock_and_mocked_transport(board, monkeypatch, mod
         assert admin.post("/admin/posts", data={
             "title": "Closed early", "body": "Private detail", "csrf": csrf, "deck_slug": slug,
         }).status_code == 303
-        assert seen == [{"title": alert, "site_name": "NoticeDeck", "url": "/posts/1"}]
+        assert len(seen) == 1 and push.push_insights.TOKEN.fullmatch(seen[0]["tap"])
+        assert {k: v for k, v in seen[0].items() if k != "tap"} == {"title": alert, "site_name": "NoticeDeck", "url": "/posts/1"}
         assert reader.get("/posts/1").status_code == 200
         assert "Private detail" in reader.get("/posts/1").text
         reader.cookies.delete(grant_cookie_name(deck_id))
@@ -365,4 +366,5 @@ def test_apple_subscription_uses_native_title_without_losing_notice(board, monke
     assert client.post("/admin/posts", data={
         "title": alert, "body": "Not in the notification", "csrf": token,
     }).status_code == 303
-    assert sent == [{"title": alert, "native_title": True, "url": "/posts/1"}]
+    assert len(sent) == 1 and push.push_insights.TOKEN.fullmatch(sent[0]["tap"])
+    assert {k: v for k, v in sent[0].items() if k != "tap"} == {"title": alert, "native_title": True, "url": "/posts/1"}

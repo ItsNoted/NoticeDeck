@@ -198,6 +198,25 @@ def migrate_decks(db: sqlite3.Connection) -> None:
     )
 
 
+def migrate_push_insights(db: sqlite3.Connection) -> None:
+    """Introduce aggregate tables without backfilling historical sends."""
+    db.execute("""CREATE TABLE IF NOT EXISTS notice_push_totals (
+        post_id INTEGER PRIMARY KEY REFERENCES posts(id) ON DELETE CASCADE,
+        attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+        accepted INTEGER NOT NULL DEFAULT 0 CHECK (accepted >= 0),
+        failed INTEGER NOT NULL DEFAULT 0 CHECK (failed >= 0),
+        expired INTEGER NOT NULL DEFAULT 0 CHECK (expired >= 0),
+        taps INTEGER NOT NULL DEFAULT 0 CHECK (taps >= 0),
+        CHECK (accepted + failed + expired <= attempts)
+    )""")
+    db.execute("""CREATE TABLE IF NOT EXISTS notice_push_tap_replays (
+        digest TEXT PRIMARY KEY NOT NULL,
+        expires_at INTEGER NOT NULL
+    )""")
+    db.execute("CREATE INDEX IF NOT EXISTS notice_push_tap_expiry ON notice_push_tap_replays (expires_at)")
+    db.execute("DELETE FROM notice_push_tap_replays WHERE expires_at<=unixepoch()")
+
+
 def prepare_database(data_dir: Path) -> Path:
     data_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     path = data_dir / "noticedeck.sqlite3"
@@ -207,6 +226,7 @@ def prepare_database(data_dir: Path) -> Path:
         db.execute("PRAGMA journal_mode = WAL")
         db.executescript(SCHEMA)
         migrate_decks(db)
+        migrate_push_insights(db)
     return path
 
 
