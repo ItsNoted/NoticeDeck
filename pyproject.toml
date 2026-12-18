@@ -11,9 +11,9 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115,<1",
     "jinja2>=3.1.6,<4",
-    "pillow>=11.3,<13",
+    "pillow>=13.0.0,<14",
     "qrcode>=8.2,<9",
-    "cryptography>=44,<48",
+    "cryptography>=50.0.0,<51",
     "pywebpush>=2.3,<3",
     "requests>=2.32,<3",
     "python-multipart>=0.0.22,<1",
