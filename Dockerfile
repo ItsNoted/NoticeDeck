@@ -18,7 +18,8 @@ RUN groupadd --gid 10001 noticedeck \
     && install -d -m 0755 /app
 WORKDIR /app
 RUN --mount=type=bind,from=build,source=/wheels,target=/wheels \
-    python -m pip install --no-cache-dir --no-index --find-links /wheels noticedeck
+    python -m pip install --no-cache-dir --no-index --find-links /wheels noticedeck \
+    && python -m pip uninstall -y pip
 USER 10001:10001
 EXPOSE 8080
 CMD ["uvicorn", "noticedeck.app:app", "--host", "0.0.0.0", "--port", "8080"]
