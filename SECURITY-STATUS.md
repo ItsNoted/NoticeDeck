@@ -1,7 +1,9 @@
 # Security status
 
-**Checked:** 2026-12-18 (Eastern)
+**Checked:** 2026-12-19 (Eastern)
 
-**Revision reviewed:** `main@23a6f877bb52d69a13a58739384311433ba7ee2d`
+**Revision reviewed:** `main@89c1f1e77424ee37135d283ad7e00b44b002c18b`
 
-Gitleaks found no leaks in 151 commits. Semgrep checked 78 files, with some template parsing limits. The package fixes in [#56](https://github.com/ItsNoted/NoticeDeck/pull/56) and [#57](https://github.com/ItsNoted/NoticeDeck/pull/57) merged. All 108 regression tests passed. The final image scan reported no Python advisories and no Debian findings with an available fixed version in the scanner database. Upstream Debian findings without fixes remain. No user-run instance was deployed.
+Gitleaks found no candidates in 164 reachable commits. Semgrep scanned 78 files; template/parser diagnostics and static rule matches limit blanket conclusions. Trivy scanned an isolated image built from the exact revision: 38 installed Python packages, no Python findings. The Debian base had 202 advisory entries; the updated scanner database reported no available fixed version for those entries. No repository patch was confirmed from this run.
+
+No running instance was changed or deployed.
