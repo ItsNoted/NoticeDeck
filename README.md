@@ -26,11 +26,37 @@ The GitHub Pages demo is read-only. It does not accept subscriptions, save setti
 
 ## Run with Docker
 
-```sh
-git clone https://github.com/ItsNoted/NoticeDeck.git
-cd NoticeDeck
-docker compose up --build -d
+Save this as `compose.yaml`:
+
+```yaml
+services:
+  noticedeck:
+    image: ghcr.io/itsnoted/noticedeck:latest
+    ports:
+      - "8080:8080"
+    environment:
+      NOTICEDECK_COOKIE_SECURE: "true"
+    volumes:
+      - noticedeck-data:/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+
+volumes:
+  noticedeck-data:
 ```
+
+Start NoticeDeck:
+
+```sh
+docker compose up -d
+```
+
+The published image is available at `ghcr.io/itsnoted/noticedeck:latest` (Linux AMD64). To update, run `docker compose pull && docker compose up -d`. Your data stays in the named volume.
+
+If you prefer building from source, clone this repository and run `docker compose up --build -d` using its source-build `compose.yaml`.
 
 On the Docker host, open `http://localhost:8080`. From another device on the same network, replace `localhost` with the Docker host's LAN address, for example `http://192.168.1.10:8080`. The app listens on `0.0.0.0:8080` and Compose publishes port 8080 on all IPv4 interfaces. `0.0.0.0` is a listen address, not the address to type into a browser. Use your host firewall to limit direct access; don't forward this HTTP port from your router.
 
