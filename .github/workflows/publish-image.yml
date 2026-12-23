@@ -1,0 +1,92 @@
+name: Publish NoticeDeck container image
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - pyproject.toml
+      - README.md
+      - noticedeck/**
+      - compose.package.yaml
+      - .github/workflows/publish-image.yml
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - pyproject.toml
+      - README.md
+      - noticedeck/**
+      - compose.package.yaml
+      - .github/workflows/publish-image.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-noticedeck-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      IMAGE: ghcr.io/itsnoted/noticedeck
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build and smoke test package
+        env:
+          IMAGE: ghcr.io/itsnoted/noticedeck
+          COMPOSE_PROJECT_NAME: noticedeck-smoke
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          git archive "$GITHUB_SHA" | docker build --pull --platform linux/amd64 \
+            --label "org.opencontainers.image.source=https://github.com/ItsNoted/NoticeDeck" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --tag "$IMAGE:sha-$GITHUB_SHA" -
+          docker tag "$IMAGE:sha-$GITHUB_SHA" "$IMAGE:latest"
+          docker compose -f compose.package.yaml config -q
+          trap 'docker compose -f compose.package.yaml down -v' EXIT
+          docker compose -f compose.package.yaml up -d --pull never
+          for i in $(seq 1 60); do
+            if docker compose -f compose.package.yaml exec -T noticedeck python -c 'from pathlib import Path; from urllib.request import urlopen; p=Path("/data/setup-code.txt"); assert p.is_file() and p.stat().st_mode & 0o777 == 0o600 and p.read_text().strip(); assert b"NoticeDeck" in urlopen("http://127.0.0.1:8080/",timeout=5).read()'; then
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
+
+      - name: Push immutable revision and latest
+        if: github.repository == 'ItsNoted/NoticeDeck' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          printf '%s' "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:sha-$GITHUB_SHA"
+          docker tag "$IMAGE:sha-$GITHUB_SHA" "$IMAGE:latest"
+          docker push "$IMAGE:latest"
+          docker logout ghcr.io
+      - name: Check anonymous pulls
+        if: github.repository == 'ItsNoted/NoticeDeck' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          cfg=$(mktemp -d)
+          trap 'rm -rf "$cfg"' EXIT
+          if docker --config "$cfg" pull "$IMAGE:latest"; then
+            test "$(docker image inspect "$IMAGE:latest" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$GITHUB_SHA"
+            echo "Anonymous Docker pull verified for $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Image pushed, but anonymous pull is not yet available. Check package visibility."
+            echo "Package visibility requires verification." >> "$GITHUB_STEP_SUMMARY"
+          fi
