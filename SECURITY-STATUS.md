@@ -1,7 +1,7 @@
 # Security status
 
-**Checked:** 2026-12-26 (Eastern)
+**Checked:** 2026-12-27 (Eastern)
 
-**Revision reviewed:** `main@00567ccaa2846360f621ee83b7888956fe8d7b91`
+**Revision reviewed:** `main@761c3cb18b4b50d5cfbd1b2ba1365cd2b72c697a`
 
-Gitleaks, Semgrep and fresh Trivy scans completed. No new actionable findings; known upstream Pillow/Debian vulnerabilities remain. No deployment.
+Gitleaks, Semgrep and fresh Trivy source/runtime scans completed. No new actionable findings; known upstream Pillow/Debian vulnerabilities remain. No deployment.
