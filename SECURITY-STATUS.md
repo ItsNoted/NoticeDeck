@@ -1,7 +1,7 @@
 # Security status
 
-**Checked:** 2026-12-27 (Eastern)
+**Checked:** 2026-12-28 (Eastern)
 
-**Revision reviewed:** `main@761c3cb18b4b50d5cfbd1b2ba1365cd2b72c697a`
+**Revision reviewed:** `main@1cf5828843b32c9ea054af3665fe7a66b48f4c58`
 
-Gitleaks, Semgrep and fresh Trivy source/runtime scans completed. No new actionable findings; known upstream Pillow/Debian vulnerabilities remain. No deployment.
+Gitleaks, Semgrep and fresh Trivy source/runtime scans ran; no new actionable findings confirmed. Twenty-four template parsing diagnostics limit static coverage; application code is unchanged and known upstream runtime vulnerabilities remain. No deployment.
