@@ -1,7 +1,7 @@
 # Security status
 
-**Checked:** 2026-12-30 (Eastern)
+**Checked:** 2026-12-31 (Eastern)
 
-**Revision reviewed:** `main@17411a4ff812d0753eed195e974ec343958d72a0`
+**Revision reviewed:** `main@8503ea55b837a13d3d40e0aa46c0c9a14a0c3c6a`
 
-Gitleaks, Semgrep and fresh Trivy source/published-runtime scans completed; no new actionable application findings confirmed. Known upstream Debian findings and 24 template parsing diagnostics remain; runtime application code matches. No deployment.
+Gitleaks, Semgrep and fresh Trivy source/published-runtime scans completed; no new actionable application findings confirmed. Upstream Debian findings including new SQLite/OpenSSL advisories without stable fixes, and 24 template parser diagnostics remain; runtime application code matches. No deployment.
